@@ -1,0 +1,25 @@
+name: .NET CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - run: dotnet restore VerificationHub.slnx
+      - run: dotnet build VerificationHub.slnx --no-restore
+      - run: dotnet test VerificationHub.slnx --no-build
