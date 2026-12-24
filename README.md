@@ -2,9 +2,9 @@
 
 Учебное приложение для проверки физических лиц и компаний.
 
-[Wiki проекта](docs/wiki/README.md) содержит требования, технические решения, тесткейсы и инструкции запуска.
+[Общая GitHub Wiki проекта](https://github.com/xardascl/VerificationHub/wiki) содержит требования, технические решения, тесткейсы и планы релизов.
 
-Для демонстрации API KYC без PostgreSQL см. [инструкцию Swagger](docs/wiki/BackendKyc.md).
+Для запуска PostgreSQL и демонстрации API KYC см. [инструкцию Swagger](https://github.com/xardascl/VerificationHub/wiki/BackendKyc).
 
 ## Локальный запуск
 
@@ -13,7 +13,6 @@
 ```powershell
 dotnet build
 dotnet test
-dotnet run --project src/VerificationHub.Api
 ```
 
-При запуске с профилем HTTP откройте http://localhost:5170/health.
+Для полного набора тестов нужен Docker Engine. Настройка подключения к PostgreSQL и запуск API описаны в Wiki.
