@@ -23,3 +23,7 @@ jobs:
       - run: dotnet restore VerificationHub.slnx
       - run: dotnet build VerificationHub.slnx --no-restore
       - run: dotnet test VerificationHub.slnx --no-build
+      - run: docker compose config --quiet
+        env:
+          POSTGRES_PASSWORD: ci-synthetic-only
+      - run: docker build -t verificationhub-api:ci .

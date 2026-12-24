@@ -1,3 +1,7 @@
+using System.Text.Json.Serialization;
+using Microsoft.EntityFrameworkCore;
+using VerificationHub.Api.Kyc;
+
 namespace VerificationHub.Api;
 
 public static class Program
@@ -11,10 +15,44 @@ public static class Program
     public static WebApplication CreateApplication(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
+        builder.Services.AddEndpointsApiExplorer();
+        builder.Services.AddSwaggerGen();
+        builder.Services.ConfigureHttpJsonOptions(options =>
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+
+        if (builder.Configuration.GetValue<bool>("Storage:UseInMemory"))
+        {
+            if (!builder.Environment.IsDevelopment())
+                throw new InvalidOperationException("In-memory storage is available only in Development.");
+            builder.Services.AddSingleton<IVerificationCaseRepository, InMemoryVerificationCaseRepository>();
+        }
+        else
+        {
+            builder.Services.AddDbContext<VerificationDbContext>(options =>
+            {
+                var connectionString = builder.Configuration.GetConnectionString("VerificationHub")
+                    ?? throw new InvalidOperationException("ConnectionStrings:VerificationHub is required.");
+                options.UseNpgsql(connectionString);
+            });
+            builder.Services.AddScoped<IVerificationCaseRepository, PostgresVerificationCaseRepository>();
+        }
+
         var app = builder.Build();
+        if (app.Configuration.GetValue<bool>("Database:ApplyMigrations") &&
+            !app.Configuration.GetValue<bool>("Storage:UseInMemory"))
+        {
+            using var scope = app.Services.CreateScope();
+            scope.ServiceProvider.GetRequiredService<VerificationDbContext>().Database.Migrate();
+        }
+
+        if (app.Environment.IsDevelopment())
+        {
+            app.UseSwagger();
+            app.UseSwaggerUI();
+        }
 
         app.MapGet("/health", () => Results.Ok(new { status = "healthy" }));
-
+        VerificationCaseEndpoints.Map(app);
         return app;
     }
 }

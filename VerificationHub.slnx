@@ -4,5 +4,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/VerificationHub.Api.Tests/VerificationHub.Api.Tests.csproj" />
+    <Project Path="tests/VerificationHub.Postgres.Tests/VerificationHub.Postgres.Tests.csproj" />
   </Folder>
 </Solution>
