@@ -4,7 +4,7 @@
 
 [Общая GitHub Wiki проекта](https://github.com/xardascl/VerificationHub/wiki) содержит требования, технические решения, тесткейсы и планы релизов.
 
-Для запуска PostgreSQL и демонстрации API KYC см. [инструкцию Swagger](https://github.com/xardascl/VerificationHub/wiki/BackendKyc).
+Для запуска PostgreSQL и демонстрации API KYC см. [инструкцию демо](https://github.com/xardascl/VerificationHub/wiki/KycDemo).
 
 ## Локальный запуск
 
