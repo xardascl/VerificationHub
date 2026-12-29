@@ -5,9 +5,10 @@
 ## Текущая итерация
 
 - После слияния PR #3 разрабатывается [список заявок KYC](https://github.com/xardascl/VerificationHub/issues/4). BE и FE согласовали OpenAPI в отдельном репозитории [VerificationHub.Contracts](https://github.com/xardascl/VerificationHub.Contracts). Интерфейс находится в [VerificationHub.Frontend](https://github.com/xardascl/VerificationHub.Frontend).
-- API списка поддерживает единый поиск по ФИО и сортировку по `createdAt`. Для старых записей без даты миграция устанавливает Unix epoch, который UI показывает как «Дата неизвестна». Новые заявки получают UTC-время.
+- [ТЗ на список](https://github.com/xardascl/VerificationHub/wiki/KycListRequirements) уточнил BA. Поиск сопоставляет начала отдельных слов по порядку «Фамилия Имя Отчество». Слова можно пропускать. Для `Example Anna Testovna` подходят `Ex Anna` и `Ex Tes`. Запросы `Anna Ex` и `xam` эту запись не находят.
+- Сортировка работает по `createdAt`. Для старых записей без даты миграция устанавливает Unix epoch, который UI показывает как «Дата неизвестна». Новые заявки получают UTC-время.
 - Compose запускает frontend, API и PostgreSQL. Интерфейс доступен на http://localhost:3000, создание заявок выполняется в Swagger на http://localhost:5080/swagger.
-- В Linux прошли 43 теста API и 3 теста PostgreSQL, включая миграцию старой записи. Полный Compose и браузерный поиск проверены. Изменения ожидают ревью в [PR контракта](https://github.com/xardascl/VerificationHub.Contracts/pull/1), [PR фронтенда](https://github.com/xardascl/VerificationHub.Frontend/pull/2) и PR бэкенда.
+- После исправления поиска в Linux прошли 56 тестов API и 4 теста PostgreSQL. В Compose проверены запросы через прокси фронтенда. Изменения ожидают ревью в [PR контракта](https://github.com/xardascl/VerificationHub.Contracts/pull/1), [PR фронтенда](https://github.com/xardascl/VerificationHub.Frontend/pull/2) и [PR бэкенда](https://github.com/xardascl/VerificationHub/pull/8).
 - Добавлены прямые тесты `VerificationCaseValidatorTests` для обязательных полей, длины имён и границ даты.
 - По дополнительному замечанию ревью `IVerificationCaseValidator` зарегистрирован в DI. Добавлен тест подмены валидатора.
 - По замечаниям ревью выделены проекты `VerificationHub.Kyc`, `VerificationHub.Persistence` и `VerificationHub.Migrations`. API использует отдельные сервис и валидатор. DTO, интерфейсы, реализации и enum расположены в отдельных файлах. Миграция сохраняет исходный идентификатор.
