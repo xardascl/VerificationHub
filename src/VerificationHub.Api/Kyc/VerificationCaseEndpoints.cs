@@ -1,4 +1,8 @@
-using VerificationHub.BusinessLogic.Kyc;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using VerificationHub.BusinessLogic.Abstractions.Interfaces;
+using VerificationHub.BusinessLogic.Abstractions.Models;
 
 namespace VerificationHub.Api.Kyc;
 
@@ -52,6 +56,6 @@ public static class VerificationCaseEndpoints
         var errors = validator.ValidateSortDirection(sortDirection, out var ascending);
         if (errors.Count > 0)
             return Results.ValidationProblem(errors);
-        return Results.Ok(await service.ListAsync(search, ascending, cancellationToken));
+        return Results.Ok(await service.ListAsync(new ListVerificationCasesRequest(search, ascending), cancellationToken));
     }
 }

@@ -5,10 +5,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Testcontainers.PostgreSql;
-using VerificationHub.Api;
-using VerificationHub.Kyc;
-using VerificationHub.Migrations;
+using VerificationHub.Host;
 using VerificationHub.Persistence;
+using VerificationHub.Persistence.Abstractions;
+using VerificationHub.Persistence.Migrations;
 
 namespace VerificationHub.Postgres.Tests;
 
@@ -38,6 +38,7 @@ public sealed class KycListPostgresTests : IAsyncLifetime
             $"""INSERT INTO "VerificationCases" ("Id", "FirstName", "LastName", "DateOfBirth", "Status") VALUES ({id}, 'Anna', 'Example', '1995-04-12', 'Draft')""");
         await db.Database.MigrateAsync();
 
+        Assert.False(db.Database.HasPendingModelChanges());
         var legacy = await db.VerificationCases.AsNoTracking().SingleAsync(x => x.Id == id);
         Assert.Equal(DateTime.UnixEpoch, legacy.CreatedAt);
     }
@@ -62,7 +63,7 @@ public sealed class KycListPostgresTests : IAsyncLifetime
 
         async Task AssertMatches(string search, params VerificationCase[] expected)
         {
-            var matches = await repository.ListAsync(search, false, CancellationToken.None);
+            var matches = await repository.ListAsync(new VerificationCaseQuery(search, false), CancellationToken.None);
             Assert.Equal(expected.Select(x => x.Id).Order(), matches.Select(x => x.Id).Order());
         }
 

@@ -1,3 +1,4 @@
+using VerificationHub.BusinessLogic.Abstractions.Models;
 using VerificationHub.BusinessLogic.Kyc;
 
 namespace VerificationHub.Api.Tests;

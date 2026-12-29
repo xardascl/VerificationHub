@@ -1,4 +1,6 @@
-using VerificationHub.Kyc;
+using VerificationHub.BusinessLogic.Abstractions.Interfaces;
+using VerificationHub.BusinessLogic.Abstractions.Models;
+using VerificationHub.Persistence.Abstractions;
 
 namespace VerificationHub.BusinessLogic.Kyc;
 
@@ -21,9 +23,10 @@ public sealed class VerificationCaseService(IVerificationCaseRepository reposito
         return entity is null ? null : Map(entity);
     }
 
-    public async Task<IReadOnlyList<VerificationCaseResponse>> ListAsync(string? search, bool ascending,
+    public async Task<IReadOnlyList<VerificationCaseResponse>> ListAsync(ListVerificationCasesRequest request,
         CancellationToken cancellationToken) =>
-        (await repository.ListAsync(search, ascending, cancellationToken)).Select(Map).ToArray();
+        (await repository.ListAsync(new VerificationCaseQuery(request.Search, request.Ascending),
+            cancellationToken)).Select(Map).ToArray();
 
     private static VerificationCaseResponse Map(VerificationCase entity) =>
         new(entity.Id, entity.FirstName, entity.LastName, entity.Patronymic, entity.DateOfBirth,

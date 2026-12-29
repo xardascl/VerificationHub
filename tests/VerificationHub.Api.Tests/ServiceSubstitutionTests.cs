@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using VerificationHub.Api.Kyc;
+using VerificationHub.BusinessLogic.Abstractions.Interfaces;
+using VerificationHub.BusinessLogic.Abstractions.Models;
 using VerificationHub.BusinessLogic.Kyc;
 
 namespace VerificationHub.Api.Tests;
@@ -40,11 +42,14 @@ public sealed class ServiceSubstitutionTests
         Assert.Equal(HttpStatusCode.OK, list.StatusCode);
         var items = await list.Content.ReadFromJsonAsync<VerificationCaseResponse[]>();
         Assert.Equal(service.Item, Assert.Single(items!));
-        Assert.Equal("Ex", service.Search);
-        Assert.True(service.Ascending);
+
+        using var defaults = await client.GetAsync("/verification-cases");
+        Assert.Equal(HttpStatusCode.OK, defaults.StatusCode);
+        Assert.Collection(service.ListRequests,
+            request => Assert.Equal(new ListVerificationCasesRequest("Ex", true), request),
+            request => Assert.Equal(new ListVerificationCasesRequest(null, false), request));
         Assert.Equal(1, service.CreateCalls);
         Assert.Equal(1, service.GetCalls);
-        Assert.Equal(1, service.ListCalls);
         await app.StopAsync();
     }
 
@@ -55,11 +60,9 @@ public sealed class ServiceSubstitutionTests
             new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
         public CreateVerificationCaseRequest? Request { get; private set; }
         public Guid RequestedId { get; private set; }
-        public string? Search { get; private set; }
-        public bool Ascending { get; private set; }
+        public List<ListVerificationCasesRequest> ListRequests { get; } = [];
         public int CreateCalls { get; private set; }
         public int GetCalls { get; private set; }
-        public int ListCalls { get; private set; }
 
         public Task<Guid> CreateAsync(CreateVerificationCaseRequest request, CancellationToken cancellationToken)
         {
@@ -76,11 +79,9 @@ public sealed class ServiceSubstitutionTests
         }
 
         public Task<IReadOnlyList<VerificationCaseResponse>> ListAsync(
-            string? search, bool ascending, CancellationToken cancellationToken)
+            ListVerificationCasesRequest request, CancellationToken cancellationToken)
         {
-            ListCalls++;
-            Search = search;
-            Ascending = ascending;
+            ListRequests.Add(request);
             return Task.FromResult<IReadOnlyList<VerificationCaseResponse>>([Item]);
         }
     }

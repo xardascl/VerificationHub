@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using VerificationHub.Kyc;
+using VerificationHub.Persistence.Abstractions;
 
 namespace VerificationHub.Persistence;
 

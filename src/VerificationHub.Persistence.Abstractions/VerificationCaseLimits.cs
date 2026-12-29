@@ -1,4 +1,4 @@
-namespace VerificationHub.Kyc;
+namespace VerificationHub.Persistence.Abstractions;
 
 public static class VerificationCaseLimits
 {

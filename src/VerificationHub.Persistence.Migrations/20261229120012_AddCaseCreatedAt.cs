@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace VerificationHub.Migrations
+namespace VerificationHub.Persistence.Migrations
 {
     /// <inheritdoc />
     public partial class AddCaseCreatedAt : Migration

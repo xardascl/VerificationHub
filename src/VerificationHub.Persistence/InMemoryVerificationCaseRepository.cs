@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using VerificationHub.Kyc;
+using VerificationHub.Persistence.Abstractions;
 
 namespace VerificationHub.Persistence;
 
@@ -21,15 +21,16 @@ public sealed class InMemoryVerificationCaseRepository : IVerificationCaseReposi
         return Task.FromResult(cases.GetValueOrDefault(id));
     }
 
-    public Task<IReadOnlyList<VerificationCase>> ListAsync(string? search, bool ascending, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<VerificationCase>> ListAsync(
+        VerificationCaseQuery query, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var query = cases.Values.AsEnumerable();
-        var filter = NamePrefixSearch.Parse(search);
-        if (!filter.CanMatch) query = [];
+        var matches = cases.Values.AsEnumerable();
+        var filter = NamePrefixSearch.Parse(query.Search);
+        if (!filter.CanMatch) matches = [];
         else if (!filter.IsEmpty)
-            query = query.Where(x => filter.Matches(x.LastName, x.FirstName, x.Patronymic));
-        var ordered = ascending ? query.OrderBy(x => x.CreatedAt) : query.OrderByDescending(x => x.CreatedAt);
+            matches = matches.Where(x => filter.Matches(x.LastName, x.FirstName, x.Patronymic));
+        var ordered = query.Ascending ? matches.OrderBy(x => x.CreatedAt) : matches.OrderByDescending(x => x.CreatedAt);
         return Task.FromResult<IReadOnlyList<VerificationCase>>(ordered.ThenByDescending(x => x.Id).ToArray());
     }
 }

@@ -1,4 +1,6 @@
-namespace VerificationHub.BusinessLogic.Kyc;
+using VerificationHub.BusinessLogic.Abstractions.Models;
+
+namespace VerificationHub.BusinessLogic.Abstractions.Interfaces;
 
 public interface IVerificationCaseValidator
 {

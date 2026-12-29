@@ -1,4 +1,6 @@
-using VerificationHub.Kyc;
+using VerificationHub.BusinessLogic.Abstractions.Interfaces;
+using VerificationHub.BusinessLogic.Abstractions.Models;
+using VerificationHub.Persistence.Abstractions;
 
 namespace VerificationHub.BusinessLogic.Kyc;
 

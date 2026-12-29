@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Builder;
+using VerificationHub.Host;
 
 namespace VerificationHub.Api.Tests;
 

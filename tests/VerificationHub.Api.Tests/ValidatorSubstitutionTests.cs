@@ -4,9 +4,11 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using VerificationHub.Api.Kyc;
+using VerificationHub.BusinessLogic.Abstractions.Interfaces;
+using VerificationHub.BusinessLogic.Abstractions.Models;
 using VerificationHub.BusinessLogic.Kyc;
-using VerificationHub.Kyc;
 using VerificationHub.Persistence;
+using VerificationHub.Persistence.Abstractions;
 
 namespace VerificationHub.Api.Tests;
 

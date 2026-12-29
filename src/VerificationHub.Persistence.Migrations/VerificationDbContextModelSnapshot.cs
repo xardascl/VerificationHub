@@ -8,7 +8,7 @@ using VerificationHub.Persistence;
 
 #nullable disable
 
-namespace VerificationHub.Migrations
+namespace VerificationHub.Persistence.Migrations
 {
     [DbContext(typeof(VerificationDbContext))]
     partial class VerificationDbContextModelSnapshot : ModelSnapshot
@@ -22,7 +22,7 @@ namespace VerificationHub.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("VerificationHub.Kyc.VerificationCase", b =>
+            modelBuilder.Entity("VerificationHub.Persistence.Abstractions.VerificationCase", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");

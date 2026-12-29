@@ -1,5 +1,5 @@
 using System.Text.RegularExpressions;
-using VerificationHub.Kyc;
+using VerificationHub.Persistence.Abstractions;
 
 namespace VerificationHub.Persistence;
 
