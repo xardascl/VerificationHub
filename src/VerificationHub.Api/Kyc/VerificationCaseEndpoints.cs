@@ -44,14 +44,12 @@ public static class VerificationCaseEndpoints
     }
 
     private static async Task<IResult> ListAsync(
-        VerificationCaseService service, CancellationToken cancellationToken, string? search, string? sortDirection)
+        VerificationCaseService service, IVerificationCaseValidator validator,
+        CancellationToken cancellationToken, string? search, string? sortDirection)
     {
-        var direction = sortDirection?.Trim().ToLowerInvariant() ?? "desc";
-        if (direction is not ("asc" or "desc"))
-            return Results.ValidationProblem(new Dictionary<string, string[]>
-            {
-                ["sortDirection"] = ["Use asc or desc."]
-            });
-        return Results.Ok(await service.ListAsync(search, direction == "asc", cancellationToken));
+        var errors = validator.ValidateSortDirection(sortDirection, out var ascending);
+        if (errors.Count > 0)
+            return Results.ValidationProblem(errors);
+        return Results.Ok(await service.ListAsync(search, ascending, cancellationToken));
     }
 }

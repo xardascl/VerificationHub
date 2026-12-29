@@ -141,11 +141,16 @@ public sealed class KycListApiTests : IAsyncLifetime
             Assert.True(items[0].Id.CompareTo(items[1].Id) > 0);
     }
 
-    [Fact]
-    public async Task InvalidSortDirection_ReturnsBadRequest()
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    [InlineData("invalid")]
+    public async Task InvalidSortDirection_ReturnsBadRequest(string value)
     {
-        using var response = await _client.GetAsync("/verification-cases?sortDirection=invalid");
+        using var response = await _client.GetAsync($"/verification-cases?sortDirection={Uri.EscapeDataString(value)}");
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+        Assert.True(problem.GetProperty("errors").TryGetProperty("sortDirection", out _));
     }
 
     private sealed record CreatedCase(Guid Id);

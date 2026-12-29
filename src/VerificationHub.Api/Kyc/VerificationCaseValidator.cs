@@ -4,6 +4,15 @@ namespace VerificationHub.Api.Kyc;
 
 public sealed class VerificationCaseValidator : IVerificationCaseValidator
 {
+    public Dictionary<string, string[]> ValidateSortDirection(string? sortDirection, out bool ascending)
+    {
+        var direction = sortDirection?.Trim().ToLowerInvariant() ?? "desc";
+        ascending = direction == "asc";
+        if (direction is not ("asc" or "desc"))
+            return new Dictionary<string, string[]> { ["sortDirection"] = ["Use asc or desc."] };
+        return new Dictionary<string, string[]>();
+    }
+
     public Dictionary<string, string[]> Validate(CreateVerificationCaseRequest request)
     {
         var errors = new Dictionary<string, string[]>();
