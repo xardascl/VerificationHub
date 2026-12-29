@@ -1,10 +1,34 @@
-using VerificationHub.Api.Kyc;
+using VerificationHub.BusinessLogic.Abstractions.Models;
+using VerificationHub.BusinessLogic.Kyc;
 
 namespace VerificationHub.Api.Tests;
 
 public sealed class VerificationCaseValidatorTests
 {
     private readonly VerificationCaseValidator _validator = new();
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("desc", false)]
+    [InlineData("asc", true)]
+    [InlineData(" ASC ", true)]
+    [InlineData(" DeSc ", false)]
+    public void ValidateSortDirection_ValidValues_ReturnExpectedDirection(string? value, bool expectedAscending)
+    {
+        var errors = _validator.ValidateSortDirection(value, out var ascending);
+        Assert.Empty(errors);
+        Assert.Equal(expectedAscending, ascending);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    [InlineData("invalid")]
+    public void ValidateSortDirection_InvalidValues_ReturnErrors(string value)
+    {
+        var errors = _validator.ValidateSortDirection(value, out _);
+        Assert.Contains("sortDirection", errors.Keys);
+    }
 
     [Fact]
     public void Validate_ValidRequest_ReturnsNoErrors()

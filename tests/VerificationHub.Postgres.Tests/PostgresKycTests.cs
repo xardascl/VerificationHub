@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Testcontainers.PostgreSql;
-using VerificationHub.Api;
+using VerificationHub.Host;
 
 namespace VerificationHub.Postgres.Tests;
 

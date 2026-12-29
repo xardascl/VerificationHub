@@ -8,7 +8,7 @@
 
 ## Локальный запуск
 
-Для демо нужны Docker Desktop и Docker Compose. Из корня проекта в PowerShell
+Для демо нужны Docker Desktop, Docker Compose и соседний каталог [VerificationHub.Frontend](https://github.com/xardascl/VerificationHub.Frontend). Из корня backend в PowerShell
 
 ```powershell
 if (-not (Test-Path -LiteralPath .env)) {
@@ -17,9 +17,9 @@ if (-not (Test-Path -LiteralPath .env)) {
 docker compose up --build -d --wait
 ```
 
-Откройте http://localhost:5080/swagger. Остановка выполняется командой `docker compose down`. Файл `.env` хранится локально и исключён из Git.
+Откройте http://localhost:3000 для просмотра списка и http://localhost:5080/swagger для создания заявки. Остановка выполняется командой `docker compose down`. Файл `.env` хранится локально и исключён из Git.
 
-Для разработки и запуска тестов требуется .NET 10 SDK
+Для разработки и запуска тестов требуется .NET 10 SDK. Стартовый проект в IDE — `VerificationHub.Host`. Для [запуска без Docker](https://github.com/xardascl/VerificationHub/wiki/BackendKyc) доступно хранилище в памяти.
 
 ```powershell
 dotnet build

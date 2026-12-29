@@ -1,7 +1,20 @@
-namespace VerificationHub.Api.Kyc;
+using VerificationHub.BusinessLogic.Abstractions.Interfaces;
+using VerificationHub.BusinessLogic.Abstractions.Models;
+using VerificationHub.Persistence.Abstractions;
+
+namespace VerificationHub.BusinessLogic.Kyc;
 
 public sealed class VerificationCaseValidator : IVerificationCaseValidator
 {
+    public Dictionary<string, string[]> ValidateSortDirection(string? sortDirection, out bool ascending)
+    {
+        var direction = sortDirection?.Trim().ToLowerInvariant() ?? "desc";
+        ascending = direction == "asc";
+        if (direction is not ("asc" or "desc"))
+            return new Dictionary<string, string[]> { ["sortDirection"] = ["Use asc or desc."] };
+        return new Dictionary<string, string[]>();
+    }
+
     public Dictionary<string, string[]> Validate(CreateVerificationCaseRequest request)
     {
         var errors = new Dictionary<string, string[]>();
@@ -24,9 +37,9 @@ public sealed class VerificationCaseValidator : IVerificationCaseValidator
         {
             if (required) errors[key] = ["A non-empty name is required."];
         }
-        else if (value.Trim().Length > 100)
+        else if (value.Trim().Length > VerificationCaseLimits.NameMaxLength)
         {
-            errors[key] = ["The name must be at most 100 characters."];
+            errors[key] = [$"The name must be at most {VerificationCaseLimits.NameMaxLength} characters."];
         }
     }
 }

@@ -1,5 +1,5 @@
-namespace VerificationHub.Api.Kyc;
+namespace VerificationHub.BusinessLogic.Abstractions.Models;
 
 public sealed record VerificationCaseResponse(
     Guid Id, string FirstName, string LastName, string? Patronymic, DateOnly DateOfBirth,
-    string Status);
+    string Status, DateTime CreatedAt);

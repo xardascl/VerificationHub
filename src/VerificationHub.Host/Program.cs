@@ -1,11 +1,13 @@
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using VerificationHub.Api.Kyc;
-using VerificationHub.Kyc;
-using VerificationHub.Migrations;
+using VerificationHub.BusinessLogic.Abstractions.Interfaces;
+using VerificationHub.BusinessLogic.Kyc;
 using VerificationHub.Persistence;
+using VerificationHub.Persistence.Abstractions;
+using VerificationHub.Persistence.Migrations;
 
-namespace VerificationHub.Api;
+namespace VerificationHub.Host;
 
 public static class Program
 {
@@ -18,10 +20,11 @@ public static class Program
     public static WebApplication CreateApplication(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
-        builder.Services.AddScoped<VerificationCaseService>();
+        builder.Services.AddScoped<IVerificationCaseService, VerificationCaseService>();
         builder.Services.AddScoped<IVerificationCaseValidator, VerificationCaseValidator>();
         builder.Services.AddEndpointsApiExplorer();
-        builder.Services.AddSwaggerGen();
+        builder.Services.AddSwaggerGen(options =>
+            options.SwaggerDoc("v1", new() { Title = "VerificationHub.Api", Version = "1.0" }));
         builder.Services.ConfigureHttpJsonOptions(options =>
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
@@ -56,7 +59,8 @@ public static class Program
             app.UseSwaggerUI();
         }
 
-        app.MapGet("/health", () => Results.Ok(new { status = "healthy" }));
+        app.MapGet("/health", () => Results.Ok(new { status = "healthy" }))
+            .WithTags("VerificationHub.Api");
         VerificationCaseEndpoints.Map(app);
         return app;
     }

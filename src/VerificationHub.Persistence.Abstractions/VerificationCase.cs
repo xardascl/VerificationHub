@@ -1,4 +1,4 @@
-namespace VerificationHub.Kyc;
+namespace VerificationHub.Persistence.Abstractions;
 
 public sealed class VerificationCase
 {
@@ -7,6 +7,7 @@ public sealed class VerificationCase
     public VerificationCase(string firstName, string lastName, string? patronymic, DateOnly dateOfBirth)
     {
         Id = Guid.NewGuid();
+        CreatedAt = DateTime.UtcNow;
         FirstName = firstName;
         LastName = lastName;
         Patronymic = patronymic;
@@ -15,6 +16,7 @@ public sealed class VerificationCase
     }
 
     public Guid Id { get; private set; }
+    public DateTime CreatedAt { get; private set; }
     public string FirstName { get; private set; } = null!;
     public string LastName { get; private set; } = null!;
     public string? Patronymic { get; private set; }

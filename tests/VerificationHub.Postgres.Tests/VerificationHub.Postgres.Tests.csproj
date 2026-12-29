@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -20,7 +20,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\VerificationHub.Api\VerificationHub.Api.csproj" />
+    <ProjectReference Include="..\..\src\VerificationHub.Host\VerificationHub.Host.csproj" />
+    <ProjectReference Include="..\..\src\VerificationHub.Persistence\VerificationHub.Persistence.csproj" />
+    <ProjectReference Include="..\..\src\VerificationHub.Persistence.Abstractions\VerificationHub.Persistence.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\VerificationHub.Persistence.Migrations\VerificationHub.Persistence.Migrations.csproj" />
   </ItemGroup>
 
 </Project>

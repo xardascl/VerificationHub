@@ -16,7 +16,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\VerificationHub.Host\VerificationHub.Host.csproj" />
     <ProjectReference Include="..\..\src\VerificationHub.Api\VerificationHub.Api.csproj" />
+    <ProjectReference Include="..\..\src\VerificationHub.BusinessLogic\VerificationHub.BusinessLogic.csproj" />
+    <ProjectReference Include="..\..\src\VerificationHub.BusinessLogic.Abstractions\VerificationHub.BusinessLogic.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\VerificationHub.Persistence\VerificationHub.Persistence.csproj" />
+    <ProjectReference Include="..\..\src\VerificationHub.Persistence.Abstractions\VerificationHub.Persistence.Abstractions.csproj" />
   </ItemGroup>
 
 </Project>

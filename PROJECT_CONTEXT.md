@@ -1,21 +1,28 @@
 # VerificationHub — контекст проекта
 
-Состояние на 19 декабря 2026 года. Правила совместной работы описаны в [AGENTS.md](AGENTS.md).
+Состояние на 29 декабря 2026 года. Правила совместной работы описаны в [AGENTS.md](AGENTS.md).
 
 ## Текущая итерация
 
+- После слияния PR #3 разрабатывается [список заявок KYC](https://github.com/xardascl/VerificationHub/issues/4). BE и FE согласовали OpenAPI в отдельном репозитории [VerificationHub.Contracts](https://github.com/xardascl/VerificationHub.Contracts). Интерфейс находится в [VerificationHub.Frontend](https://github.com/xardascl/VerificationHub.Frontend).
+- [ТЗ на список](https://github.com/xardascl/VerificationHub/wiki/KycListRequirements) уточнил BA. Поиск сопоставляет начала отдельных слов по порядку «Фамилия Имя Отчество». Слова можно пропускать. Для `Example Anna Testovna` подходят `Ex Anna` и `Ex Tes`. Запросы `Anna Ex` и `xam` эту запись не находят.
+- Сортировка работает по `createdAt`. Для старых записей без даты миграция устанавливает Unix epoch, который UI показывает как «Дата неизвестна». Новые заявки получают UTC-время.
+- Compose запускает frontend, API и PostgreSQL. Интерфейс доступен на http://localhost:3000, создание заявок выполняется в Swagger на http://localhost:5080/swagger.
+- Точка входа, конфигурация и регистрация зависимостей находятся в `VerificationHub.Host`. Для запуска из IDE выберите этот проект. Команды Compose и порты прежние.
+- Библиотека `VerificationHub.Api` ссылается только на `VerificationHub.BusinessLogic.Abstractions`. В `Interfaces` находятся интерфейсы сервиса и валидатора, в `Models` — запросы и ответы. Реализации находятся в `VerificationHub.BusinessLogic/Kyc`. Сервис принимает `ListVerificationCasesRequest` и передаёт репозиторию `VerificationCaseQuery`. [Схема зависимостей](https://github.com/xardascl/VerificationHub/wiki/BackendKyc).
+- `VerificationHub.Persistence.Abstractions` содержит интерфейс репозитория, запрос списка, сущность, статус и `VerificationCaseLimits.NameMaxLength` (100 символов). Реализации хранилища находятся в `VerificationHub.Persistence`. Проект `VerificationHub.Persistence.Migrations` сохраняет идентификаторы миграций и схему БД.
+- В Linux прошли 68 тестов API и 4 теста PostgreSQL. Проверена подмена сервиса на всех трёх маршрутах через DI. Изменения ожидают ревью в [PR контракта](https://github.com/xardascl/VerificationHub.Contracts/pull/1), [PR фронтенда](https://github.com/xardascl/VerificationHub.Frontend/pull/2) и [PR бэкенда](https://github.com/xardascl/VerificationHub/pull/8).
 - Добавлены прямые тесты `VerificationCaseValidatorTests` для обязательных полей, длины имён и границ даты.
 - По дополнительному замечанию ревью `IVerificationCaseValidator` зарегистрирован в DI. Добавлен тест подмены валидатора.
-- По замечаниям ревью выделены проекты `VerificationHub.Kyc`, `VerificationHub.Persistence` и `VerificationHub.Migrations`. API использует отдельные сервис и валидатор. DTO, интерфейсы, реализации и enum расположены в отдельных файлах. Миграция сохраняет исходный идентификатор.
 - В ветке `codex/kyc-case-api` подготовлены создание и получение заявки KYC, PostgreSQL/EF Core, миграция, Compose и Swagger в Development.
 - Dockerfile собирает API в многоэтапном образе. Compose запускает API и PostgreSQL, ожидает готовности базы и применяет миграции в локальном окружении. Для демо используется локальный файл `.env`, исключённый из Git.
 - Проверены `docker compose config --quiet`, `docker compose up --build -d --wait`, Swagger, создание и чтение заявки после перезапуска API. В CI добавлена сборка образа.
 - Общие требования, технические решения, тесткейсы, планы и правила релизов ведутся в [GitHub Wiki](https://github.com/xardascl/VerificationHub/wiki) для всех репозиториев проекта.
 - [Демонстрация API KYC](https://github.com/xardascl/VerificationHub/wiki/KycDemo) вынесена в отдельную страницу Wiki и доступна с её главной страницы. При изменении сценариев запуска обновляй Wiki в той же задаче.
 - Docker Engine доступен. Локальный интеграционный тест PostgreSQL прошёл, включая перезапуск API. Все 23 HTTP-теста прошли в Linux SDK-контейнере с хранилищем в памяти. Повторный запуск HTTP-тестов в Windows блокируется политикой управления приложениями (0x800711C7).
-- Сборка прошла без предупреждений, конфигурация Compose проверена. Проверка CI выполняется в PR #3.
-- FE и DevOps в итерации не участвовали. Автоматический деплой пока отсутствует.
-- Следующий шаг — проверить PR и результат CI, затем принять решение о слиянии.
+- Сборка прошла без предупреждений, конфигурация Compose проверена. PR #3 слит в main. Проверка test в CI прошла успешно.
+- FE и DevOps в предыдущей итерации не участвовали. Для текущей фичи они подключены. Автоматический деплой на общий стенд пока отсутствует.
+- Следующий шаг — проверить PR списка KYC и результаты CI.
 ## Цель
 
 Разработать учебное приложение для проверки физических лиц (KYC) и компаний (KYB). На этом примере Андрей осваивает разработку с ИИ-агентами — от постановки задачи и проверки кода одного агента до распределения работы между несколькими участниками.
@@ -53,4 +60,4 @@
 
 ## Следующий шаг
 
-Проверить изменения KYC и результаты CI в PR перед решением о слиянии. После слияния выбрать следующий пользовательский сценарий.
+Проверить PR списка KYC и результаты CI перед слиянием. Для общего стенда отдельно определить требования к доступу к персональным данным.

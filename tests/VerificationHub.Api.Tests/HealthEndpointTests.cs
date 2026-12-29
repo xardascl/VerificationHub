@@ -1,3 +1,5 @@
+using VerificationHub.Host;
+
 namespace VerificationHub.Api.Tests;
 
 public class HealthEndpointTests

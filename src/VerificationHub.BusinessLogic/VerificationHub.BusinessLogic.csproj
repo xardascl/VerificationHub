@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../VerificationHub.BusinessLogic.Abstractions/VerificationHub.BusinessLogic.Abstractions.csproj" />
+    <ProjectReference Include="../VerificationHub.Persistence.Abstractions/VerificationHub.Persistence.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

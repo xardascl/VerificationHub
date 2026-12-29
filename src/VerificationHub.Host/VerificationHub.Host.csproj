@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="../VerificationHub.Api/VerificationHub.Api.csproj" />
+    <ProjectReference Include="../VerificationHub.BusinessLogic/VerificationHub.BusinessLogic.csproj" />
+    <ProjectReference Include="../VerificationHub.BusinessLogic.Abstractions/VerificationHub.BusinessLogic.Abstractions.csproj" />
+    <ProjectReference Include="../VerificationHub.Persistence.Abstractions/VerificationHub.Persistence.Abstractions.csproj" />
+    <ProjectReference Include="../VerificationHub.Persistence/VerificationHub.Persistence.csproj" />
+    <ProjectReference Include="../VerificationHub.Persistence.Migrations/VerificationHub.Persistence.Migrations.csproj" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="10.3.1" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
+  </ItemGroup>
+</Project>

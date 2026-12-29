@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using VerificationHub.Persistence;
 
-namespace VerificationHub.Migrations;
+namespace VerificationHub.Persistence.Migrations;
 
 public sealed class VerificationDbContextFactory : IDesignTimeDbContextFactory<VerificationDbContext>
 {
