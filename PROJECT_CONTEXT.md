@@ -4,6 +4,7 @@
 
 ## Текущая итерация
 
+- Добавлены прямые тесты `VerificationCaseValidatorTests` для обязательных полей, длины имён и границ даты.
 - По дополнительному замечанию ревью `IVerificationCaseValidator` зарегистрирован в DI. Добавлен тест подмены валидатора.
 - По замечаниям ревью выделены проекты `VerificationHub.Kyc`, `VerificationHub.Persistence` и `VerificationHub.Migrations`. API использует отдельные сервис и валидатор. DTO, интерфейсы, реализации и enum расположены в отдельных файлах. Миграция сохраняет исходный идентификатор.
 - В ветке `codex/kyc-case-api` подготовлены создание и получение заявки KYC, PostgreSQL/EF Core, миграция, Compose и Swagger в Development.
