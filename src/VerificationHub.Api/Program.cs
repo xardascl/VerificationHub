@@ -19,6 +19,7 @@ public static class Program
     {
         var builder = WebApplication.CreateBuilder(args);
         builder.Services.AddScoped<VerificationCaseService>();
+        builder.Services.AddScoped<IVerificationCaseValidator, VerificationCaseValidator>();
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen();
         builder.Services.ConfigureHttpJsonOptions(options =>

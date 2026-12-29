@@ -1,8 +1,8 @@
 namespace VerificationHub.Api.Kyc;
 
-public static class VerificationCaseValidator
+public sealed class VerificationCaseValidator : IVerificationCaseValidator
 {
-    public static Dictionary<string, string[]> Validate(CreateVerificationCaseRequest request)
+    public Dictionary<string, string[]> Validate(CreateVerificationCaseRequest request)
     {
         var errors = new Dictionary<string, string[]>();
         ValidateName(request.FirstName, "firstName", true, errors);

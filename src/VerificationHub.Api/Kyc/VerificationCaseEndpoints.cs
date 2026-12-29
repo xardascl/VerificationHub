@@ -18,9 +18,10 @@ public static class VerificationCaseEndpoints
 
     private static async Task<IResult> CreateAsync(
         CreateVerificationCaseRequest request, VerificationCaseService service,
+        IVerificationCaseValidator validator,
         CancellationToken cancellationToken)
     {
-        var errors = VerificationCaseValidator.Validate(request);
+        var errors = validator.Validate(request);
         if (errors.Count > 0)
             return Results.ValidationProblem(errors);
 
