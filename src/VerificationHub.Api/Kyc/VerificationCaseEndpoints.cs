@@ -14,6 +14,11 @@ public static class VerificationCaseEndpoints
             .WithName(GetRouteName)
             .Produces<VerificationCaseResponse>()
             .Produces(StatusCodes.Status404NotFound);
+        group.MapGet("/", ListAsync)
+            .WithDescription("Searches full names in either order using a trimmed, case-insensitive substring. " +
+                "Sort by creation time with sortDirection=asc or desc (default desc), then by id descending.")
+            .Produces<VerificationCaseResponse[]>()
+            .ProducesValidationProblem();
     }
 
     private static async Task<IResult> CreateAsync(
@@ -35,5 +40,17 @@ public static class VerificationCaseEndpoints
     {
         var response = await service.GetAsync(id, cancellationToken);
         return response is null ? Results.NotFound() : Results.Ok(response);
+    }
+
+    private static async Task<IResult> ListAsync(
+        VerificationCaseService service, CancellationToken cancellationToken, string? search, string? sortDirection)
+    {
+        var direction = sortDirection?.Trim().ToLowerInvariant() ?? "desc";
+        if (direction is not ("asc" or "desc"))
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["sortDirection"] = ["Use asc or desc."]
+            });
+        return Results.Ok(await service.ListAsync(search, direction == "asc", cancellationToken));
     }
 }

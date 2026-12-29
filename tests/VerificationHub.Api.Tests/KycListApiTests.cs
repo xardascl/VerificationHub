@@ -1,0 +1,131 @@
+using System.Net;
+using System.Net.Http.Json;
+using Microsoft.AspNetCore.Builder;
+
+namespace VerificationHub.Api.Tests;
+
+public sealed class KycListApiTests : IAsyncLifetime
+{
+    private WebApplication _app = null!;
+    private HttpClient _client = null!;
+
+    public async Task InitializeAsync()
+    {
+        _app = Program.CreateApplication(["--environment=Development", "--Storage:UseInMemory=true"]);
+        _app.Urls.Add("http://127.0.0.1:0");
+        await _app.StartAsync();
+        _client = new HttpClient { BaseAddress = new Uri(_app.Urls.Single()) };
+    }
+
+    public async Task DisposeAsync()
+    {
+        _client.Dispose();
+        await _app.DisposeAsync();
+    }
+
+    private async Task<Guid> CreateAsync(string firstName, string lastName, string? patronymic = null)
+    {
+        using var response = await _client.PostAsJsonAsync("/verification-cases",
+            new { firstName, lastName, patronymic, dateOfBirth = "1995-04-12" });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<CreatedCase>();
+        Assert.NotNull(body);
+        return body.Id;
+    }
+
+    private async Task<CaseItem[]> ListAsync(string? search = null, string? sortDirection = null)
+    {
+        var parameters = new List<string>();
+        if (search is not null) parameters.Add($"search={Uri.EscapeDataString(search)}");
+        if (sortDirection is not null) parameters.Add($"sortDirection={Uri.EscapeDataString(sortDirection)}");
+        var path = "/verification-cases" + (parameters.Count == 0 ? "" : "?" + string.Join("&", parameters));
+        using var response = await _client.GetAsync(path);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return Assert.IsType<CaseItem[]>(await response.Content.ReadFromJsonAsync<CaseItem[]>());
+    }
+
+    [Fact]
+    public async Task EmptyStore_ReturnsEmptyArray()
+    {
+        Assert.Empty(await ListAsync());
+    }
+
+    [Fact]
+    public async Task List_ReturnsFullDataAndOrdersByCreatedAtDescending()
+    {
+        var first = await CreateAsync("Anna", "Example", "Testovna");
+        var second = await CreateAsync("Boris", "Sample");
+        var items = await ListAsync();
+        Assert.Equal(2, items.Length);
+        Assert.Contains(items, item => item.Id == first);
+        Assert.Contains(items, item => item.Id == second);
+        Assert.True(items[0].CreatedAt >= items[1].CreatedAt);
+        if (items[0].CreatedAt == items[1].CreatedAt)
+            Assert.True(items[0].Id.CompareTo(items[1].Id) > 0);
+        var anna = Assert.Single(items, item => item.Id == first);
+        Assert.Equal("Anna", anna.FirstName);
+        Assert.Equal("Example", anna.LastName);
+        Assert.Equal("Testovna", anna.Patronymic);
+        Assert.Equal("1995-04-12", anna.DateOfBirth);
+        Assert.Equal("Draft", anna.Status);
+        Assert.Equal(TimeSpan.Zero, anna.CreatedAt.Offset);
+        using var detail = await _client.GetAsync($"/verification-cases/{first}");
+        detail.EnsureSuccessStatusCode();
+        var result = await detail.Content.ReadFromJsonAsync<CaseItem>();
+        Assert.Equal(anna, result);
+    }
+
+    [Theory]
+    [InlineData("  aNnA exAm  ")]
+    [InlineData("example anna")]
+    [InlineData("testovna")]
+    [InlineData("EXAMPLE")]
+    public async Task Search_MatchesNamePartsAndBothNameOrders(string search)
+    {
+        var id = await CreateAsync("Anna", "Example", "Testovna");
+        await CreateAsync("Boris", "Sample");
+        var items = await ListAsync(search);
+        Assert.Equal(id, Assert.Single(items).Id);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task BlankSearch_ReturnsAllCases(string search)
+    {
+        await CreateAsync("Anna", "Example");
+        await CreateAsync("Boris", "Sample");
+        Assert.Equal(2, (await ListAsync(search)).Length);
+    }
+
+    [Fact]
+    public async Task SearchWithoutMatches_ReturnsEmptyArray()
+    {
+        await CreateAsync("Anna", "Example");
+        Assert.Empty(await ListAsync("missing"));
+    }
+
+    [Fact]
+    public async Task AscendingSort_OrdersByCreationTimeAndCombinesWithSearch()
+    {
+        await CreateAsync("Anna", "Example");
+        await CreateAsync("Boris", "Example");
+        await CreateAsync("Clara", "Sample");
+        var items = await ListAsync("example", "asc");
+        Assert.Equal(2, items.Length);
+        Assert.True(items[0].CreatedAt <= items[1].CreatedAt);
+        if (items[0].CreatedAt == items[1].CreatedAt)
+            Assert.True(items[0].Id.CompareTo(items[1].Id) > 0);
+    }
+
+    [Fact]
+    public async Task InvalidSortDirection_ReturnsBadRequest()
+    {
+        using var response = await _client.GetAsync("/verification-cases?sortDirection=invalid");
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    private sealed record CreatedCase(Guid Id);
+    private sealed record CaseItem(Guid Id, string FirstName, string LastName, string? Patronymic,
+        string DateOfBirth, string Status, DateTimeOffset CreatedAt);
+}

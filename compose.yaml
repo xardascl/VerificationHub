@@ -1,4 +1,20 @@
 services:
+  frontend:
+    build:
+      context: ${FRONTEND_CONTEXT:-../VerificationHub.Frontend}
+      dockerfile: Dockerfile
+    environment:
+      API_UPSTREAM: http://api:8080
+    ports:
+      - "127.0.0.1:3000:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
   api:
     build:
       context: .

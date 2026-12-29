@@ -18,7 +18,14 @@ public sealed class VerificationCaseService(IVerificationCaseRepository reposito
     public async Task<VerificationCaseResponse?> GetAsync(Guid id, CancellationToken cancellationToken)
     {
         var entity = await repository.GetAsync(id, cancellationToken);
-        return entity is null ? null : new VerificationCaseResponse(entity.Id, entity.FirstName,
-            entity.LastName, entity.Patronymic, entity.DateOfBirth, entity.Status.ToString());
+        return entity is null ? null : Map(entity);
     }
+
+    public async Task<IReadOnlyList<VerificationCaseResponse>> ListAsync(string? search, bool ascending,
+        CancellationToken cancellationToken) =>
+        (await repository.ListAsync(search, ascending, cancellationToken)).Select(Map).ToArray();
+
+    private static VerificationCaseResponse Map(VerificationCase entity) =>
+        new(entity.Id, entity.FirstName, entity.LastName, entity.Patronymic, entity.DateOfBirth,
+            entity.Status.ToString(), entity.CreatedAt);
 }
