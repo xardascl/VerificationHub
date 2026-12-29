@@ -1,6 +1,9 @@
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using VerificationHub.Api.Kyc;
+using VerificationHub.Kyc;
+using VerificationHub.Migrations;
+using VerificationHub.Persistence;
 
 namespace VerificationHub.Api;
 
@@ -15,6 +18,7 @@ public static class Program
     public static WebApplication CreateApplication(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
+        builder.Services.AddScoped<VerificationCaseService>();
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen();
         builder.Services.ConfigureHttpJsonOptions(options =>
@@ -32,7 +36,7 @@ public static class Program
             {
                 var connectionString = builder.Configuration.GetConnectionString("VerificationHub")
                     ?? throw new InvalidOperationException("ConnectionStrings:VerificationHub is required.");
-                options.UseNpgsql(connectionString);
+                options.UseNpgsql(connectionString, postgres => postgres.MigrationsAssembly(typeof(MigrationsAssembly).Assembly.FullName));
             });
             builder.Services.AddScoped<IVerificationCaseRepository, PostgresVerificationCaseRepository>();
         }

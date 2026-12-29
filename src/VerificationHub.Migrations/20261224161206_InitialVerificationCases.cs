@@ -1,9 +1,9 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace VerificationHub.Api.Kyc.Migrations
+namespace VerificationHub.Migrations
 {
     /// <inheritdoc />
     public partial class InitialVerificationCases : Migration

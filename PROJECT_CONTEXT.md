@@ -4,6 +4,7 @@
 
 ## Текущая итерация
 
+- По замечаниям ревью выделены проекты `VerificationHub.Kyc`, `VerificationHub.Persistence` и `VerificationHub.Migrations`. API использует отдельные сервис и валидатор. DTO, интерфейсы, реализации и enum расположены в отдельных файлах. Миграция сохраняет исходный идентификатор.
 - В ветке `codex/kyc-case-api` подготовлены создание и получение заявки KYC, PostgreSQL/EF Core, миграция, Compose и Swagger в Development.
 - Dockerfile собирает API в многоэтапном образе. Compose запускает API и PostgreSQL, ожидает готовности базы и применяет миграции в локальном окружении. Для демо используется локальный файл `.env`, исключённый из Git.
 - Проверены `docker compose config --quiet`, `docker compose up --build -d --wait`, Swagger, создание и чтение заявки после перезапуска API. В CI добавлена сборка образа.

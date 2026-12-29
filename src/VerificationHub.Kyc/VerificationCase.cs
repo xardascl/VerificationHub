@@ -1,15 +1,10 @@
-namespace VerificationHub.Api.Kyc;
-
-public enum VerificationCaseStatus
-{
-    Draft
-}
+namespace VerificationHub.Kyc;
 
 public sealed class VerificationCase
 {
     private VerificationCase() { }
 
-    internal VerificationCase(string firstName, string lastName, string? patronymic, DateOnly dateOfBirth)
+    public VerificationCase(string firstName, string lastName, string? patronymic, DateOnly dateOfBirth)
     {
         Id = Guid.NewGuid();
         FirstName = firstName;
