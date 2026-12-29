@@ -1,3 +1,4 @@
+using VerificationHub.Queries;
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Builder;
@@ -63,10 +64,11 @@ public sealed class ValidatorSubstitutionTests
             return new() { ["firstName"] = ["Rejected by test validator"] };
         }
 
-        public Dictionary<string, string[]> ValidateSortDirection(string? sortDirection, out bool ascending)
+        public Dictionary<string, string[]> ValidateList(ListVerificationCasesParameters parameters,
+            out ListVerificationCasesRequest request)
         {
             SortCalls++;
-            ascending = false;
+            request = new ListVerificationCasesRequest(null, [], new QueryPaging(1, 10));
             return new() { ["sortDirection"] = ["Rejected by test validator"] };
         }
     }

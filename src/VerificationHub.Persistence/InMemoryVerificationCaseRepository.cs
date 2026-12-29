@@ -1,10 +1,14 @@
 using System.Collections.Concurrent;
 using VerificationHub.Persistence.Abstractions;
+using VerificationHub.Queries;
 
 namespace VerificationHub.Persistence;
 
 public sealed class InMemoryVerificationCaseRepository : IVerificationCaseRepository
 {
+    private static readonly IReadOnlyDictionary<string, Func<IQueryable<VerificationCase>, string, IQueryable<VerificationCase>>> Filters =
+        VerificationCaseQueries.CreateFilters(FilterName);
+
     private readonly ConcurrentDictionary<Guid, VerificationCase> cases = new();
 
     public Task CreateAsync(VerificationCase entity, CancellationToken cancellationToken)
@@ -21,16 +25,21 @@ public sealed class InMemoryVerificationCaseRepository : IVerificationCaseReposi
         return Task.FromResult(cases.GetValueOrDefault(id));
     }
 
-    public Task<IReadOnlyList<VerificationCase>> ListAsync(
+    public Task<PagedResult<VerificationCase>> ListAsync(
         VerificationCaseQuery query, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var matches = cases.Values.AsEnumerable();
-        var filter = NamePrefixSearch.Parse(query.Search);
-        if (!filter.CanMatch) matches = [];
-        else if (!filter.IsEmpty)
-            matches = matches.Where(x => filter.Matches(x.LastName, x.FirstName, x.Patronymic));
-        var ordered = query.Ascending ? matches.OrderBy(x => x.CreatedAt) : matches.OrderByDescending(x => x.CreatedAt);
-        return Task.FromResult<IReadOnlyList<VerificationCase>>(ordered.ThenByDescending(x => x.Id).ToArray());
+        var matches = QueryPipeline.ApplyFilters(cases.Values.AsQueryable(), query, Filters);
+        var total = matches.LongCount();
+        var ordered = VerificationCaseQueries.Sort(matches, query);
+        var items = QueryPipeline.ApplyPaging(ordered, query, total).ToArray();
+        return Task.FromResult(new PagedResult<VerificationCase>(items, total, query.Paging.Page, query.Paging.PageSize));
+    }
+
+    private static IQueryable<VerificationCase> FilterName(IQueryable<VerificationCase> source, string value)
+    {
+        var filter = NamePrefixSearch.Parse(value);
+        if (!filter.CanMatch) return source.Where(x => false);
+        return filter.IsEmpty ? source : source.Where(x => filter.Matches(x.LastName, x.FirstName, x.Patronymic));
     }
 }

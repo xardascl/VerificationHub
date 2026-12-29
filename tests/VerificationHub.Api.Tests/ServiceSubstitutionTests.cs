@@ -1,3 +1,4 @@
+using VerificationHub.Queries;
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Builder;
@@ -40,14 +41,24 @@ public sealed class ServiceSubstitutionTests
 
         using var list = await client.GetAsync("/verification-cases?search=Ex&sortDirection=asc");
         Assert.Equal(HttpStatusCode.OK, list.StatusCode);
-        var items = await list.Content.ReadFromJsonAsync<VerificationCaseResponse[]>();
-        Assert.Equal(service.Item, Assert.Single(items!));
+        var page = await list.Content.ReadFromJsonAsync<PagedResult<VerificationCaseResponse>>();
+        Assert.Equal(service.Item, Assert.Single(page!.Items));
 
         using var defaults = await client.GetAsync("/verification-cases");
         Assert.Equal(HttpStatusCode.OK, defaults.StatusCode);
         Assert.Collection(service.ListRequests,
-            request => Assert.Equal(new ListVerificationCasesRequest("Ex", true), request),
-            request => Assert.Equal(new ListVerificationCasesRequest(null, false), request));
+            request =>
+            {
+                Assert.Equal(new QueryFilter("search", "Ex"), Assert.Single(request.Filters));
+                Assert.Equal(new QuerySort("createdAt", SortDirection.Asc), request.Sort);
+                Assert.Equal(new QueryPaging(1, 10), request.Paging);
+            },
+            request =>
+            {
+                Assert.Empty(request.Filters);
+                Assert.Equal(new QuerySort("createdAt", SortDirection.Desc), request.Sort);
+                Assert.Equal(new QueryPaging(1, 10), request.Paging);
+            });
         Assert.Equal(1, service.CreateCalls);
         Assert.Equal(1, service.GetCalls);
         await app.StopAsync();
@@ -78,11 +89,11 @@ public sealed class ServiceSubstitutionTests
             return Task.FromResult<VerificationCaseResponse?>(Item);
         }
 
-        public Task<IReadOnlyList<VerificationCaseResponse>> ListAsync(
+        public Task<PagedResult<VerificationCaseResponse>> ListAsync(
             ListVerificationCasesRequest request, CancellationToken cancellationToken)
         {
             ListRequests.Add(request);
-            return Task.FromResult<IReadOnlyList<VerificationCaseResponse>>([Item]);
+            return Task.FromResult(new PagedResult<VerificationCaseResponse>([Item], 1, 1, 10));
         }
     }
 }

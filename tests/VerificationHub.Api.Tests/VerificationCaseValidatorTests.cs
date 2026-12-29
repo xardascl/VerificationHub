@@ -1,3 +1,4 @@
+using VerificationHub.Queries;
 using VerificationHub.BusinessLogic.Abstractions.Models;
 using VerificationHub.BusinessLogic.Kyc;
 
@@ -8,6 +9,54 @@ public sealed class VerificationCaseValidatorTests
     private readonly VerificationCaseValidator _validator = new();
 
     [Theory]
+    [InlineData(10)]
+    [InlineData(20)]
+    [InlineData(50)]
+    [InlineData(100)]
+    public void ValidateList_AllowedPageSizes_AreAccepted(int pageSize)
+    {
+        var errors = _validator.ValidateList(new ListVerificationCasesParameters(Page: int.MaxValue, PageSize: pageSize), out var request);
+        Assert.Empty(errors);
+        Assert.Equal(new QueryPaging(int.MaxValue, pageSize), request.Paging);
+    }
+
+    [Theory]
+    [InlineData(0, 10, "page")]
+    [InlineData(-1, 10, "page")]
+    [InlineData(1, 11, "pageSize")]
+    [InlineData(1, 0, "pageSize")]
+    public void ValidateList_InvalidPaging_ReturnsFieldError(int page, int pageSize, string field)
+    {
+        var errors = _validator.ValidateList(new ListVerificationCasesParameters(Page: page, PageSize: pageSize), out _);
+        Assert.Contains(field, errors.Keys);
+    }
+
+    [Fact]
+    public void ValidateList_DefaultsAndInvalidFieldName()
+    {
+        Assert.Empty(_validator.ValidateList(new ListVerificationCasesParameters(), out var request));
+        Assert.Equal(new QueryPaging(1, 10), request.Paging);
+        Assert.Equal(new QuerySort("createdAt", SortDirection.Desc), request.Sort);
+        Assert.Empty(request.Filters);
+        var errors = _validator.ValidateList(new ListVerificationCasesParameters(FieldName: "unknown"), out _);
+        Assert.Contains("fieldName", errors.Keys);
+    }
+
+    [Fact]
+    public void ValidateList_CombinesSearchAndStatusFilters()
+    {
+        var errors = _validator.ValidateList(
+            new ListVerificationCasesParameters(Search: " Ex Anna ", Status: "Draft"), out var request);
+        Assert.Empty(errors);
+        Assert.Contains(new QueryFilter("search", "Ex Anna"), request.Filters);
+        Assert.Contains(new QueryFilter("status", "Draft"), request.Filters);
+        Assert.Equal(2, request.Filters.Count);
+
+        errors = _validator.ValidateList(new ListVerificationCasesParameters(Status: "unknown"), out _);
+        Assert.Contains("status", errors.Keys);
+    }
+
+    [Theory]
     [InlineData(null, false)]
     [InlineData("desc", false)]
     [InlineData("asc", true)]
@@ -15,9 +64,9 @@ public sealed class VerificationCaseValidatorTests
     [InlineData(" DeSc ", false)]
     public void ValidateSortDirection_ValidValues_ReturnExpectedDirection(string? value, bool expectedAscending)
     {
-        var errors = _validator.ValidateSortDirection(value, out var ascending);
+        var errors = _validator.ValidateList(new ListVerificationCasesParameters(SortDirection: value), out var request);
         Assert.Empty(errors);
-        Assert.Equal(expectedAscending, ascending);
+        Assert.Equal(expectedAscending ? SortDirection.Asc : SortDirection.Desc, request.Sort?.SortDirection);
     }
 
     [Theory]
@@ -26,7 +75,7 @@ public sealed class VerificationCaseValidatorTests
     [InlineData("invalid")]
     public void ValidateSortDirection_InvalidValues_ReturnErrors(string value)
     {
-        var errors = _validator.ValidateSortDirection(value, out _);
+        var errors = _validator.ValidateList(new ListVerificationCasesParameters(SortDirection: value), out _);
         Assert.Contains("sortDirection", errors.Keys);
     }
 

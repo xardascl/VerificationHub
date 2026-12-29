@@ -42,13 +42,106 @@ public sealed class KycListApiTests : IAsyncLifetime
         var path = "/verification-cases" + (parameters.Count == 0 ? "" : "?" + string.Join("&", parameters));
         using var response = await _client.GetAsync(path);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        return Assert.IsType<CaseItem[]>(await response.Content.ReadFromJsonAsync<CaseItem[]>());
+        return (await response.Content.ReadFromJsonAsync<CasePage>())!.Items;
     }
 
     [Fact]
     public async Task EmptyStore_ReturnsEmptyArray()
     {
         Assert.Empty(await ListAsync());
+    }
+
+    [Fact]
+    public async Task List_DefaultsAndOutOfRangePages_ReturnMetadata()
+    {
+        await CreateAsync("Anna", "Example");
+        var defaults = await _client.GetFromJsonAsync<CasePage>("/verification-cases");
+        Assert.NotNull(defaults);
+        Assert.Equal(1, defaults.Page);
+        Assert.Equal(10, defaults.PageSize);
+        Assert.Equal(1, defaults.TotalCount);
+        Assert.Single(defaults.Items);
+
+        var beyond = await _client.GetFromJsonAsync<CasePage>("/verification-cases?page=2147483647&pageSize=100");
+        Assert.NotNull(beyond);
+        Assert.Equal(int.MaxValue, beyond.Page);
+        Assert.Equal(100, beyond.PageSize);
+        Assert.Equal(1, beyond.TotalCount);
+        Assert.Empty(beyond.Items);
+    }
+
+    [Theory]
+    [InlineData("page=0", "page")]
+    [InlineData("page=-1", "page")]
+    [InlineData("pageSize=0", "pageSize")]
+    [InlineData("pageSize=11", "pageSize")]
+    [InlineData("pageSize=101", "pageSize")]
+    [InlineData("fieldName=other", "fieldName")]
+    [InlineData("sortDirection=invalid", "sortDirection")]
+    public async Task InvalidQuery_ReturnsValidationProblem(string query, string field)
+    {
+        using var response = await _client.GetAsync("/verification-cases?" + query);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+        Assert.True(problem.GetProperty("errors").TryGetProperty(field, out _));
+    }
+
+    [Theory]
+    [InlineData("page=2147483648")]
+    [InlineData("page=abc")]
+    [InlineData("pageSize=abc")]
+    public async Task InvalidIntegerQuery_ReturnsBadRequest(string query)
+    {
+        using var response = await _client.GetAsync("/verification-cases?" + query);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task StatusAndName_AreCombinedBeforePagination()
+    {
+        await CreateAsync("Anna", "Example");
+        await CreateAsync("Boris", "Sample");
+        var result = await _client.GetFromJsonAsync<CasePage>(
+            "/verification-cases?search=Ex%20Anna&status=Draft&pageSize=10");
+        Assert.NotNull(result);
+        Assert.Equal(1, result.TotalCount);
+        Assert.Equal("Anna", Assert.Single(result.Items).FirstName);
+
+        using var invalid = await _client.GetAsync("/verification-cases?status=unknown");
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        var problem = await invalid.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+        Assert.True(problem.GetProperty("errors").TryGetProperty("status", out _));
+    }
+
+    [Fact]
+    public async Task Pages_FilterBeforePaging_AndCoverAllMatchesWithoutDuplicates()
+    {
+        var expected = new HashSet<Guid>();
+        for (var i = 0; i < 200; i++)
+            expected.Add(await CreateAsync("Anna", "Example"));
+        for (var i = 0; i < 12; i++)
+            await CreateAsync("Boris", "Sample");
+
+        var actual = new List<CaseItem>();
+        for (var page = 1; page <= 3; page++)
+        {
+            var result = await _client.GetFromJsonAsync<CasePage>(
+                $"/verification-cases?search=Ex%20Anna&fieldName=createdAt&sortDirection=asc&page={page}&pageSize=100");
+            Assert.NotNull(result);
+            Assert.Equal(200, result.TotalCount);
+            Assert.Equal(page, result.Page);
+            Assert.Equal(100, result.PageSize);
+            Assert.Equal(page <= 2 ? 100 : 0, result.Items.Length);
+            actual.AddRange(result.Items);
+        }
+        Assert.Equal(200, actual.Select(x => x.Id).Distinct().Count());
+        Assert.True(expected.SetEquals(actual.Select(x => x.Id)));
+        for (var i = 1; i < actual.Count; i++)
+        {
+            Assert.True(actual[i - 1].CreatedAt <= actual[i].CreatedAt);
+            if (actual[i - 1].CreatedAt == actual[i].CreatedAt)
+                Assert.True(actual[i - 1].Id.CompareTo(actual[i].Id) > 0);
+        }
     }
 
     [Fact]
@@ -154,6 +247,7 @@ public sealed class KycListApiTests : IAsyncLifetime
         Assert.True(problem.GetProperty("errors").TryGetProperty("sortDirection", out _));
     }
 
+    private sealed record CasePage(CaseItem[] Items, long TotalCount, int Page, int PageSize);
     private sealed record CreatedCase(Guid Id);
     private sealed record CaseItem(Guid Id, string FirstName, string LastName, string? Patronymic,
         string DateOfBirth, string Status, DateTimeOffset CreatedAt);

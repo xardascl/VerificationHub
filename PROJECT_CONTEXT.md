@@ -4,8 +4,16 @@
 
 ## Текущая итерация
 
-- [Список заявок KYC](https://github.com/xardascl/VerificationHub/issues/4) доступен в `main` после слияния [PR бэкенда #8](https://github.com/xardascl/VerificationHub/pull/8) и [PR фронтенда #2](https://github.com/xardascl/VerificationHub.Frontend/pull/2). Для демо используйте `main` обоих репозиториев.
-- В [VerificationHub.Contracts](https://github.com/xardascl/VerificationHub.Contracts) BE ведёт отдельный OpenAPI YAML для каждой сущности или процесса. В [PR #1](https://github.com/xardascl/VerificationHub.Contracts/pull/1) создание, чтение и список заявок описаны в `openapi/Kyc/VerificationCase.yaml`, а `GET /health` — в `openapi/Health.yaml`. [Правила согласования API](https://github.com/xardascl/VerificationHub/wiki/ApiCollaboration).
+- [Фича #10](https://github.com/xardascl/VerificationHub/issues/10) добавляет пагинацию, фильтр статуса и общую обработку списков в ветках `codex/kyc-paging`. [ТЗ BA](https://github.com/xardascl/VerificationHub/wiki/KycListRequirements) · [Решение](https://github.com/xardascl/VerificationHub/wiki/KycList) · [Проверки](https://github.com/xardascl/VerificationHub/wiki/KycListQa).
+- По [контракту 2.0.0](https://github.com/xardascl/VerificationHub.Contracts/pull/2) ответ списка содержит `items`, `totalCount`, `page`, `pageSize`. Изменение несовместимо с клиентом, ожидающим массив. Деплой API и [интерфейса](https://github.com/xardascl/VerificationHub.Frontend/pull/4) должен быть согласован. Для проверки до слияния нужны обе ветки фичи.
+- Общие модели и интерфейсы собраны в `VerificationHub.Queries`. В `VerificationHub.Persistence` хелпер `QueryPipeline` применяет фильтры по И, сортировку и пагинацию. По умолчанию в реестре первыми идут новые заявки, при равных датах — больший ID. При отсутствии объекта сортировки в слое данных порядок задаёт ID по убыванию.
+- В UI добавлен статус (все или `Draft`), выбор 10, 20, 50, 100 строк, переход по страницам и диапазон результатов. В локальной базе к 4 заявкам добавлено 200 синтетических, повторный запуск `scripts/seed-kyc.sql` не создаёт дублей. Инструкция в [Wiki](https://github.com/xardascl/VerificationHub/wiki/KycDemo).
+- В Linux прошли 92 теста API и общих компонентов, 5 проверок с PostgreSQL и 8 тестов фронтенда. В Compose проверен обход всех 204 записей для каждого размера страницы.
+
+## Предыдущая итерация
+
+- [Список заявок KYC](https://github.com/xardascl/VerificationHub/issues/4) завершён. У фичи и всех четырёх подзадач статус `Done`. После слияния [PR бэкенда #8](https://github.com/xardascl/VerificationHub/pull/8) и [PR фронтенда #2](https://github.com/xardascl/VerificationHub.Frontend/pull/2) проверки обеих веток `main` прошли. Для демо используйте `main` обоих репозиториев.
+- В [VerificationHub.Contracts](https://github.com/xardascl/VerificationHub.Contracts) BE ведёт отдельный OpenAPI YAML для каждой сущности или процесса. После слияния [PR #1](https://github.com/xardascl/VerificationHub.Contracts/pull/1) в `main` создание, чтение и список заявок описаны в `openapi/Kyc/VerificationCase.yaml`, а `GET /health` — в `openapi/Health.yaml`. [Правила согласования API](https://github.com/xardascl/VerificationHub/wiki/ApiCollaboration).
 - [ТЗ на список](https://github.com/xardascl/VerificationHub/wiki/KycListRequirements) уточнил BA. Поиск сопоставляет начала отдельных слов по порядку «Фамилия Имя Отчество». Слова можно пропускать. Для `Example Anna Testovna` подходят `Ex Anna` и `Ex Tes`. Запросы `Anna Ex` и `xam` эту запись не находят.
 - Сортировка работает по `createdAt`. Для старых записей без даты миграция устанавливает Unix epoch, который UI показывает как «Дата неизвестна». Новые заявки получают UTC-время.
 - Compose запускает frontend, API и PostgreSQL. Интерфейс доступен на http://localhost:3000, создание заявок выполняется в Swagger на http://localhost:5080/swagger.
@@ -61,4 +69,4 @@
 
 ## Следующий шаг
 
-Проверить разделение OpenAPI в [PR контрактов #1](https://github.com/xardascl/VerificationHub.Contracts/pull/1). Открытым остаётся вопрос о доступе к персональным данным на общем стенде.
+Перед слиянием проверить три PR по фиче #10 и согласовать совместное обновление API и интерфейса. Карточка и создание заявки через интерфейс остаются вне объёма. Для общего стенда открыт вопрос доступа к персональным данным.

@@ -1,3 +1,4 @@
+using VerificationHub.Queries;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -63,8 +64,11 @@ public sealed class KycListPostgresTests : IAsyncLifetime
 
         async Task AssertMatches(string search, params VerificationCase[] expected)
         {
-            var matches = await repository.ListAsync(new VerificationCaseQuery(search, false), CancellationToken.None);
-            Assert.Equal(expected.Select(x => x.Id).Order(), matches.Select(x => x.Id).Order());
+            var matches = await repository.ListAsync(new VerificationCaseQuery(
+                new QuerySort("createdAt", SortDirection.Desc), [new QueryFilter("search", search)],
+                new QueryPaging(1, 100)), CancellationToken.None);
+            Assert.Equal(expected.Select(x => x.Id).Order(), matches.Items.Select(x => x.Id).Order());
+            Assert.Equal(expected.Length, matches.TotalCount);
         }
 
         await AssertMatches("Ex", devops, anna, annaWithPatronymic);
@@ -82,6 +86,53 @@ public sealed class KycListPostgresTests : IAsyncLifetime
         await AssertMatches("_");
         await AssertMatches("Ex\0");
         await AssertMatches(string.Join(" ", Enumerable.Repeat("a", 1000)));
+    }
+
+    [Fact]
+    public async Task List_CombinesFiltersBeforePaging_AndBreaksDateTiesById()
+    {
+        var options = new DbContextOptionsBuilder<VerificationDbContext>()
+            .UseNpgsql(database.GetConnectionString(), postgres =>
+                postgres.MigrationsAssembly(typeof(MigrationsAssembly).Assembly.FullName))
+            .Options;
+        await using var db = new VerificationDbContext(options);
+        await db.Database.MigrateAsync();
+        var cases = Enumerable.Range(0, 25)
+            .Select(i => new VerificationCase("Anna", i < 20 ? "Example" : "Sample", null, new DateOnly(1995, 4, 12)))
+            .ToArray();
+        db.AddRange(cases);
+        await db.SaveChangesAsync();
+        await db.Database.ExecuteSqlRawAsync("""UPDATE "VerificationCases" SET "CreatedAt" = '2020-01-01T00:00:00Z'""");
+        var repository = new PostgresVerificationCaseRepository(db);
+        var filters = new QueryFilter[] { new("search", "Ex Anna"), new("status", "Draft") };
+        var expected = cases.Take(20).Select(x => x.Id).OrderDescending().ToArray();
+        foreach (var sort in new QuerySort?[] { null, new("createdAt", SortDirection.Asc), new("createdAt", SortDirection.Desc) })
+        {
+            var actual = new List<Guid>();
+            for (var page = 1; page <= 3; page++)
+            {
+                var result = await repository.ListAsync(new VerificationCaseQuery(sort, filters, new QueryPaging(page, 10)), CancellationToken.None);
+                Assert.Equal(20, result.TotalCount);
+                Assert.Equal(page, result.Page);
+                Assert.Equal(10, result.PageSize);
+                actual.AddRange(result.Items.Select(x => x.Id));
+            }
+            Assert.Equal(expected, actual);
+        }
+        var none = await repository.ListAsync(new VerificationCaseQuery(null,
+            [new("search", "Ex Anna"), new("status", "Rejected")], new QueryPaging(1, 10)), CancellationToken.None);
+        Assert.Equal(0, none.TotalCount);
+        Assert.Empty(none.Items);
+        var beyond = await repository.ListAsync(new VerificationCaseQuery(null, filters,
+            new QueryPaging(int.MaxValue, 100)), CancellationToken.None);
+        Assert.Equal(20, beyond.TotalCount);
+        Assert.Empty(beyond.Items);
+
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"""UPDATE "VerificationCases" SET "CreatedAt" = '2030-01-01T00:00:00Z' WHERE "Id" = {expected[^1]}""");
+        var noSort = await repository.ListAsync(new VerificationCaseQuery(null, filters,
+            new QueryPaging(1, 100)), CancellationToken.None);
+        Assert.Equal(expected, noSort.Items.Select(x => x.Id));
     }
 
     [Fact]
@@ -104,14 +155,18 @@ public sealed class KycListPostgresTests : IAsyncLifetime
         }
 
         var term = Uri.EscapeDataString("  аНнА  ");
-        var ascending = await client.GetFromJsonAsync<JsonElement[]>(
+        var ascendingPage = await client.GetFromJsonAsync<PagedResult<JsonElement>>(
             $"/verification-cases?search={term}&sortDirection=asc");
-        var descending = await client.GetFromJsonAsync<JsonElement[]>(
+        var descendingPage = await client.GetFromJsonAsync<PagedResult<JsonElement>>(
             $"/verification-cases?search={term}&sortDirection=desc");
-        Assert.NotNull(ascending);
-        Assert.NotNull(descending);
-        Assert.Equal(2, ascending.Length);
-        Assert.Equal(2, descending.Length);
+        Assert.NotNull(ascendingPage);
+        Assert.NotNull(descendingPage);
+        Assert.Equal(2, ascendingPage.TotalCount);
+        Assert.Equal(2, descendingPage.TotalCount);
+        var ascending = ascendingPage.Items;
+        var descending = descendingPage.Items;
+        Assert.Equal(2, ascending.Count);
+        Assert.Equal(2, descending.Count);
         Assert.Equal(ascending[0].GetProperty("id").GetGuid(), descending[1].GetProperty("id").GetGuid());
         Assert.Equal(ascending[1].GetProperty("id").GetGuid(), descending[0].GetProperty("id").GetGuid());
         Assert.EndsWith("Z", ascending[0].GetProperty("createdAt").GetString());

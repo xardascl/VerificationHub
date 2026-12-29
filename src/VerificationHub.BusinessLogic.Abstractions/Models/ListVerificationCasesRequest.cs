@@ -1,3 +1,5 @@
+using VerificationHub.Queries;
+
 namespace VerificationHub.BusinessLogic.Abstractions.Models;
 
-public sealed record ListVerificationCasesRequest(string? Search = null, bool Ascending = false);
+public sealed record ListVerificationCasesRequest(QuerySort? Sort, IReadOnlyList<QueryFilter> Filters, QueryPaging Paging);
