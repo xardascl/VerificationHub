@@ -1,3 +1,5 @@
+using VerificationHub.Kyc;
+
 namespace VerificationHub.Api.Kyc;
 
 public sealed class VerificationCaseValidator : IVerificationCaseValidator
@@ -24,7 +26,7 @@ public sealed class VerificationCaseValidator : IVerificationCaseValidator
         {
             if (required) errors[key] = ["A non-empty name is required."];
         }
-        else if (value.Trim().Length > 100)
+        else if (value.Trim().Length > VerificationCase.NameMaxLength)
         {
             errors[key] = ["The name must be at most 100 characters."];
         }

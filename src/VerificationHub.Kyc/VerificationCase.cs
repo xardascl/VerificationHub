@@ -2,6 +2,8 @@ namespace VerificationHub.Kyc;
 
 public sealed class VerificationCase
 {
+    public const int NameMaxLength = 100;
+
     private VerificationCase() { }
 
     public VerificationCase(string firstName, string lastName, string? patronymic, DateOnly dateOfBirth)

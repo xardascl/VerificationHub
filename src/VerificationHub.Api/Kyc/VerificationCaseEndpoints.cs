@@ -15,7 +15,8 @@ public static class VerificationCaseEndpoints
             .Produces<VerificationCaseResponse>()
             .Produces(StatusCodes.Status404NotFound);
         group.MapGet("/", ListAsync)
-            .WithDescription("Searches full names in either order using a trimmed, case-insensitive substring. " +
+            .WithDescription("Searches literal word prefixes in last, first, patronymic order, ignoring case. " +
+                "Words may be skipped. Whitespace separates words and each word may match once. " +
                 "Sort by creation time with sortDirection=asc or desc (default desc), then by id descending.")
             .Produces<VerificationCaseResponse[]>()
             .ProducesValidationProblem();

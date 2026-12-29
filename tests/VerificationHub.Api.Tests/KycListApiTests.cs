@@ -76,16 +76,39 @@ public sealed class KycListApiTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData("  aNnA exAm  ")]
-    [InlineData("example anna")]
-    [InlineData("testovna")]
-    [InlineData("EXAMPLE")]
-    public async Task Search_MatchesNamePartsAndBothNameOrders(string search)
+    [InlineData("Ex", 3)]
+    [InlineData("Dev", 1)]
+    [InlineData("Ex Anna", 2)]
+    [InlineData("Anna Ex", 0)]
+    [InlineData("xam", 0)]
+    [InlineData("Ex Tes", 2)]
+    [InlineData("  eX  \t aN   Te  ", 1)]
+    [InlineData("Anna Tes", 1)]
+    [InlineData("testovna", 2)]
+    [InlineData("Tes An", 0)]
+    [InlineData("Ex Ex", 0)]
+    [InlineData("Ex nna", 0)]
+    [InlineData("Ex An Tes T", 0)]
+    [InlineData(".*", 0)]
+    [InlineData("%", 0)]
+    [InlineData("_", 0)]
+    public async Task Search_MatchesDistinctWordPrefixesInDisplayOrder(string search, int expected)
     {
-        var id = await CreateAsync("Anna", "Example", "Testovna");
-        await CreateAsync("Boris", "Sample");
-        var items = await ListAsync(search);
-        Assert.Equal(id, Assert.Single(items).Id);
+        await CreateAsync("Devops", "Example", "Testovna");
+        await CreateAsync("Anna", "Example");
+        await CreateAsync("Anna", "Example", "Testovna");
+
+        Assert.Equal(expected, (await ListAsync(search)).Length);
+    }
+
+    [Fact]
+    public async Task Search_IncludesWordsInsideCompoundNamesAndTreatsPunctuationLiterally()
+    {
+        var id = await CreateAsync("Anna Maria", "Van Example+");
+        await CreateAsync("Anna Maria", "Van Example");
+
+        Assert.Equal(id, Assert.Single(await ListAsync("ExaMple+ Mar")).Id);
+        Assert.Empty(await ListAsync("Van Mar An"));
     }
 
     [Theory]

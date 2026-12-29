@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using System.Text.RegularExpressions;
 using VerificationHub.Kyc;
 
 namespace VerificationHub.Persistence;
@@ -17,12 +18,14 @@ public sealed class PostgresVerificationCaseRepository(VerificationDbContext db)
     public async Task<IReadOnlyList<VerificationCase>> ListAsync(string? search, bool ascending, CancellationToken cancellationToken)
     {
         var query = db.VerificationCases.AsNoTracking();
-        if (!string.IsNullOrWhiteSpace(search))
+        var filter = NamePrefixSearch.Parse(search);
+        if (!filter.CanMatch) return [];
+        if (!filter.IsEmpty)
         {
-            var term = search.Trim().ToLowerInvariant();
+            var pattern = filter.ToPostgresPattern();
             query = query.Where(x =>
-                (x.LastName + " " + x.FirstName + (x.Patronymic == null ? "" : " " + x.Patronymic)).ToLower().Contains(term) ||
-                (x.FirstName + " " + x.LastName + (x.Patronymic == null ? "" : " " + x.Patronymic)).ToLower().Contains(term));
+                Regex.IsMatch(x.LastName + " " + x.FirstName + (x.Patronymic == null ? "" : " " + x.Patronymic),
+                    pattern, RegexOptions.IgnoreCase | RegexOptions.Singleline));
         }
         var ordered = ascending ? query.OrderBy(x => x.CreatedAt) : query.OrderByDescending(x => x.CreatedAt);
         return await ordered.ThenByDescending(x => x.Id).ToListAsync(cancellationToken);

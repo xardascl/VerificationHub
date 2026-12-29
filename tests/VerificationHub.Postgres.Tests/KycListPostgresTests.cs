@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Testcontainers.PostgreSql;
 using VerificationHub.Api;
+using VerificationHub.Kyc;
 using VerificationHub.Migrations;
 using VerificationHub.Persistence;
 
@@ -39,6 +40,47 @@ public sealed class KycListPostgresTests : IAsyncLifetime
 
         var legacy = await db.VerificationCases.AsNoTracking().SingleAsync(x => x.Id == id);
         Assert.Equal(DateTime.UnixEpoch, legacy.CreatedAt);
+    }
+
+    [Fact]
+    public async Task Search_FiltersByOrderedLiteralPrefixesInPostgres()
+    {
+        var options = new DbContextOptionsBuilder<VerificationDbContext>()
+            .UseNpgsql(database.GetConnectionString(), postgres =>
+                postgres.MigrationsAssembly(typeof(MigrationsAssembly).Assembly.FullName))
+            .Options;
+        await using var db = new VerificationDbContext(options);
+        await db.Database.MigrateAsync();
+        var repository = new PostgresVerificationCaseRepository(db);
+        var birthDate = new DateOnly(1995, 4, 12);
+        var devops = new VerificationCase("Devops", "Example", "Testovna", birthDate);
+        var anna = new VerificationCase("Anna", "Example", null, birthDate);
+        var annaWithPatronymic = new VerificationCase("Anna", "Example", "Testovna", birthDate);
+        var compound = new VerificationCase("Анна Мария", "Ван Пример+", null, birthDate);
+        db.AddRange(devops, anna, annaWithPatronymic, compound);
+        await db.SaveChangesAsync();
+
+        async Task AssertMatches(string search, params VerificationCase[] expected)
+        {
+            var matches = await repository.ListAsync(search, false, CancellationToken.None);
+            Assert.Equal(expected.Select(x => x.Id).Order(), matches.Select(x => x.Id).Order());
+        }
+
+        await AssertMatches("Ex", devops, anna, annaWithPatronymic);
+        await AssertMatches("Dev", devops);
+        await AssertMatches("Ex Anna", anna, annaWithPatronymic);
+        await AssertMatches("Anna Ex");
+        await AssertMatches("xam");
+        await AssertMatches("Ex Tes", devops, annaWithPatronymic);
+        await AssertMatches("  eX  \t aN   Te  ", annaWithPatronymic);
+        await AssertMatches("Ex Ex");
+        await AssertMatches("ПрИмер+ МаР", compound);
+        await AssertMatches("МаР ПрИмер+");
+        await AssertMatches(".*");
+        await AssertMatches("%");
+        await AssertMatches("_");
+        await AssertMatches("Ex\0");
+        await AssertMatches(string.Join(" ", Enumerable.Repeat("a", 1000)));
     }
 
     [Fact]
