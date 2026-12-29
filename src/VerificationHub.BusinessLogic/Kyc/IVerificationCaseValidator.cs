@@ -1,4 +1,4 @@
-namespace VerificationHub.Api.Kyc;
+namespace VerificationHub.BusinessLogic.Kyc;
 
 public interface IVerificationCaseValidator
 {

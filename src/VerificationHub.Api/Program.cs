@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using VerificationHub.Api.Kyc;
+using VerificationHub.BusinessLogic.Kyc;
 using VerificationHub.Kyc;
 using VerificationHub.Migrations;
 using VerificationHub.Persistence;
@@ -18,7 +19,7 @@ public static class Program
     public static WebApplication CreateApplication(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
-        builder.Services.AddScoped<VerificationCaseService>();
+        builder.Services.AddScoped<IVerificationCaseService, VerificationCaseService>();
         builder.Services.AddScoped<IVerificationCaseValidator, VerificationCaseValidator>();
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen();

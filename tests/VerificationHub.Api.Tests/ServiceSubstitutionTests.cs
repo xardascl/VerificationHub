@@ -1,0 +1,87 @@
+using System.Net;
+using System.Net.Http.Json;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.DependencyInjection;
+using VerificationHub.Api.Kyc;
+using VerificationHub.BusinessLogic.Kyc;
+
+namespace VerificationHub.Api.Tests;
+
+public sealed class ServiceSubstitutionTests
+{
+    [Fact]
+    public async Task Endpoints_UseRegisteredService()
+    {
+        var service = new StubService();
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.Services.AddSingleton<IVerificationCaseService>(service);
+        builder.Services.AddSingleton<IVerificationCaseValidator, VerificationCaseValidator>();
+
+        await using var app = builder.Build();
+        VerificationCaseEndpoints.Map(app);
+        await app.StartAsync();
+        using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
+
+        using var created = await client.PostAsJsonAsync("/verification-cases",
+            new { firstName = "Anna", lastName = "Example", dateOfBirth = "1995-04-12" });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var id = (await created.Content.ReadFromJsonAsync<CreatedVerificationCase>())!.Id;
+        Assert.Equal(service.Item.Id, id);
+        Assert.Equal("Anna", service.Request?.FirstName);
+
+        using var detail = await client.GetAsync(created.Headers.Location);
+        Assert.Equal(HttpStatusCode.OK, detail.StatusCode);
+        Assert.Equal(service.Item, await detail.Content.ReadFromJsonAsync<VerificationCaseResponse>());
+        Assert.Equal(id, service.RequestedId);
+
+        using var list = await client.GetAsync("/verification-cases?search=Ex&sortDirection=asc");
+        Assert.Equal(HttpStatusCode.OK, list.StatusCode);
+        var items = await list.Content.ReadFromJsonAsync<VerificationCaseResponse[]>();
+        Assert.Equal(service.Item, Assert.Single(items!));
+        Assert.Equal("Ex", service.Search);
+        Assert.True(service.Ascending);
+        Assert.Equal(1, service.CreateCalls);
+        Assert.Equal(1, service.GetCalls);
+        Assert.Equal(1, service.ListCalls);
+        await app.StopAsync();
+    }
+
+    private sealed class StubService : IVerificationCaseService
+    {
+        public VerificationCaseResponse Item { get; } = new(
+            Guid.NewGuid(), "Stub", "Result", null, new DateOnly(1990, 1, 1), "Draft",
+            new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+        public CreateVerificationCaseRequest? Request { get; private set; }
+        public Guid RequestedId { get; private set; }
+        public string? Search { get; private set; }
+        public bool Ascending { get; private set; }
+        public int CreateCalls { get; private set; }
+        public int GetCalls { get; private set; }
+        public int ListCalls { get; private set; }
+
+        public Task<Guid> CreateAsync(CreateVerificationCaseRequest request, CancellationToken cancellationToken)
+        {
+            CreateCalls++;
+            Request = request;
+            return Task.FromResult(Item.Id);
+        }
+
+        public Task<VerificationCaseResponse?> GetAsync(Guid id, CancellationToken cancellationToken)
+        {
+            GetCalls++;
+            RequestedId = id;
+            return Task.FromResult<VerificationCaseResponse?>(Item);
+        }
+
+        public Task<IReadOnlyList<VerificationCaseResponse>> ListAsync(
+            string? search, bool ascending, CancellationToken cancellationToken)
+        {
+            ListCalls++;
+            Search = search;
+            Ascending = ascending;
+            return Task.FromResult<IReadOnlyList<VerificationCaseResponse>>([Item]);
+        }
+    }
+}

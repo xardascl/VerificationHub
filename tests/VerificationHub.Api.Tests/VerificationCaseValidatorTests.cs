@@ -1,4 +1,4 @@
-using VerificationHub.Api.Kyc;
+using VerificationHub.BusinessLogic.Kyc;
 
 namespace VerificationHub.Api.Tests;
 

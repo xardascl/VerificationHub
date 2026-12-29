@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <ItemGroup>
+    <ProjectReference Include="../VerificationHub.BusinessLogic/VerificationHub.BusinessLogic.csproj" />
     <ProjectReference Include="../VerificationHub.Kyc/VerificationHub.Kyc.csproj" />
     <ProjectReference Include="../VerificationHub.Persistence/VerificationHub.Persistence.csproj" />
     <ProjectReference Include="../VerificationHub.Migrations/VerificationHub.Migrations.csproj" />

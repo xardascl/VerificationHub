@@ -1,3 +1,5 @@
+using VerificationHub.BusinessLogic.Kyc;
+
 namespace VerificationHub.Api.Kyc;
 
 public static class VerificationCaseEndpoints
@@ -23,7 +25,7 @@ public static class VerificationCaseEndpoints
     }
 
     private static async Task<IResult> CreateAsync(
-        CreateVerificationCaseRequest request, VerificationCaseService service,
+        CreateVerificationCaseRequest request, IVerificationCaseService service,
         IVerificationCaseValidator validator,
         CancellationToken cancellationToken)
     {
@@ -37,14 +39,14 @@ public static class VerificationCaseEndpoints
     }
 
     private static async Task<IResult> GetAsync(
-        Guid id, VerificationCaseService service, CancellationToken cancellationToken)
+        Guid id, IVerificationCaseService service, CancellationToken cancellationToken)
     {
         var response = await service.GetAsync(id, cancellationToken);
         return response is null ? Results.NotFound() : Results.Ok(response);
     }
 
     private static async Task<IResult> ListAsync(
-        VerificationCaseService service, IVerificationCaseValidator validator,
+        IVerificationCaseService service, IVerificationCaseValidator validator,
         CancellationToken cancellationToken, string? search, string? sortDirection)
     {
         var errors = validator.ValidateSortDirection(sortDirection, out var ascending);

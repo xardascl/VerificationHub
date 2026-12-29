@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using VerificationHub.Api.Kyc;
+using VerificationHub.BusinessLogic.Kyc;
 using VerificationHub.Kyc;
 using VerificationHub.Persistence;
 
@@ -27,7 +28,7 @@ public sealed class ValidatorSubstitutionTests
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
-        builder.Services.AddScoped<VerificationCaseService>();
+        builder.Services.AddScoped<IVerificationCaseService, VerificationCaseService>();
         builder.Services.AddSingleton<IVerificationCaseRepository, InMemoryVerificationCaseRepository>();
         var validator = new RejectingValidator();
         builder.Services.AddSingleton<IVerificationCaseValidator>(validator);

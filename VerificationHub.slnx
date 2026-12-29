@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/VerificationHub.Api/VerificationHub.Api.csproj" />
+    <Project Path="src/VerificationHub.BusinessLogic/VerificationHub.BusinessLogic.csproj" />
     <Project Path="src/VerificationHub.Kyc/VerificationHub.Kyc.csproj" />
     <Project Path="src/VerificationHub.Migrations/VerificationHub.Migrations.csproj" />
     <Project Path="src/VerificationHub.Persistence/VerificationHub.Persistence.csproj" />

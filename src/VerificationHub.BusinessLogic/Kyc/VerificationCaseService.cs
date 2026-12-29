@@ -1,8 +1,8 @@
 using VerificationHub.Kyc;
 
-namespace VerificationHub.Api.Kyc;
+namespace VerificationHub.BusinessLogic.Kyc;
 
-public sealed class VerificationCaseService(IVerificationCaseRepository repository)
+public sealed class VerificationCaseService(IVerificationCaseRepository repository) : IVerificationCaseService
 {
     public async Task<Guid> CreateAsync(CreateVerificationCaseRequest request,
         CancellationToken cancellationToken)

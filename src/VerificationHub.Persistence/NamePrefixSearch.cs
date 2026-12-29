@@ -11,7 +11,7 @@ internal sealed class NamePrefixSearch
 
     // Each of the three name columns holds at most NameMaxLength characters.
     // Every search word needs at least one distinct character in those columns.
-    private const int MaxNameCharacters = 3 * VerificationCase.NameMaxLength;
+    private const int MaxNameCharacters = 3 * VerificationCaseLimits.NameMaxLength;
     public bool CanMatch => words.Length <= MaxNameCharacters &&
         words.Sum(word => (long)word.Length) <= MaxNameCharacters &&
         !words.Any(word => word.Contains('\0'));

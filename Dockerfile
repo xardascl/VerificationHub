@@ -3,6 +3,7 @@ WORKDIR /src
 
 COPY Directory.Build.props ./
 COPY src/VerificationHub.Api/VerificationHub.Api.csproj src/VerificationHub.Api/
+COPY src/VerificationHub.BusinessLogic/VerificationHub.BusinessLogic.csproj src/VerificationHub.BusinessLogic/
 COPY src/VerificationHub.Kyc/VerificationHub.Kyc.csproj src/VerificationHub.Kyc/
 COPY src/VerificationHub.Persistence/VerificationHub.Persistence.csproj src/VerificationHub.Persistence/
 COPY src/VerificationHub.Migrations/VerificationHub.Migrations.csproj src/VerificationHub.Migrations/
