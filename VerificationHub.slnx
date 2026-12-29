@@ -1,8 +1,12 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/VerificationHub.Api/VerificationHub.Api.csproj" />
+    <Project Path="src/VerificationHub.Kyc/VerificationHub.Kyc.csproj" />
+    <Project Path="src/VerificationHub.Migrations/VerificationHub.Migrations.csproj" />
+    <Project Path="src/VerificationHub.Persistence/VerificationHub.Persistence.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/VerificationHub.Api.Tests/VerificationHub.Api.Tests.csproj" />
+    <Project Path="tests/VerificationHub.Postgres.Tests/VerificationHub.Postgres.Tests.csproj" />
   </Folder>
 </Solution>
