@@ -8,7 +8,7 @@ public static class QueryPipeline
     public static IQueryable<T> ApplyFilters<T>(IQueryable<T> source, IFilterable query,
         IReadOnlyDictionary<string, Func<IQueryable<T>, string, IQueryable<T>>> allowedFilters)
     {
-        foreach (var filter in query.Filters)
+        foreach (var filter in query.Filter)
         {
             if (!allowedFilters.TryGetValue(filter.FieldName, out var apply))
                 throw new ArgumentException($"Unknown filter field: {filter.FieldName}.", nameof(query));
@@ -18,14 +18,18 @@ public static class QueryPipeline
     }
 
     public static IOrderedQueryable<T> ApplySort<T, TId>(IQueryable<T> source, ISortable query,
-        IReadOnlyDictionary<string, Func<IQueryable<T>, SortDirection, IOrderedQueryable<T>>> allowedSorts,
+        IReadOnlyDictionary<string, IQuerySortKey<T>> allowedSorts,
         Expression<Func<T, TId>> id)
     {
-        var sort = query.Sort;
-        if (sort is null) return source.OrderByDescending(id);
-        if (!Enum.IsDefined(sort.SortDirection) || !allowedSorts.TryGetValue(sort.FieldName, out var apply))
-            throw new ArgumentException("Invalid sort.", nameof(query));
-        return apply(source, sort.SortDirection).ThenByDescending(id);
+        IOrderedQueryable<T>? ordered = null;
+        foreach (var sort in query.Sort)
+        {
+            if (sort.SortDirection is not (SortDirection.Asc or SortDirection.Desc) ||
+                !allowedSorts.TryGetValue(sort.FieldName, out var key))
+                throw new ArgumentException("Invalid sort.", nameof(query));
+            ordered = ordered is null ? key.Order(source, sort.SortDirection) : key.Then(ordered, sort.SortDirection);
+        }
+        return ordered is null ? source.OrderByDescending(id) : ordered.ThenByDescending(id);
     }
 
     public static IQueryable<T> ApplyPaging<T>(IQueryable<T> source, IWithPaging query, long totalCount)

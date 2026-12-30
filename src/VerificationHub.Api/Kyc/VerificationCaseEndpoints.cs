@@ -53,13 +53,34 @@ public static class VerificationCaseEndpoints
 
     private static async Task<IResult> ListAsync(
         IVerificationCaseService service, IVerificationCaseValidator validator,
-        CancellationToken cancellationToken, [AsParameters] VerificationCaseListParameters parameters)
+        CancellationToken cancellationToken,
+        string? search, string? status, string? fieldName, string? sortDirection, int? page, int? pageSize)
     {
-        var errors = validator.ValidateList(new ListVerificationCasesParameters(parameters.Search,
-            parameters.FieldName, parameters.SortDirection, parameters.Page, parameters.PageSize, parameters.Status),
-            out var request);
+        var query = new Query(BindSort(fieldName, sortDirection), BindFilters(search, status),
+            new QueryPaging(page ?? 1, pageSize ?? 10));
+        var errors = validator.ValidateList(query);
         if (errors.Count > 0)
             return Results.ValidationProblem(errors);
-        return Results.Ok(await service.ListAsync(request, cancellationToken));
+        return Results.Ok(await service.ListAsync(query, cancellationToken));
+    }
+
+    private static IReadOnlyList<QuerySort> BindSort(string? fieldName, string? sortDirection)
+    {
+        if (fieldName is null && sortDirection is null) return [];
+        var direction = sortDirection?.Trim().ToLowerInvariant() switch
+        {
+            null or "desc" => SortDirection.Desc,
+            "asc" => SortDirection.Asc,
+            _ => SortDirection.Invalid
+        };
+        return [new QuerySort(fieldName ?? "createdAt", direction)];
+    }
+
+    private static IReadOnlyList<QueryFilter> BindFilters(string? search, string? status)
+    {
+        var filters = new List<QueryFilter>();
+        if (!string.IsNullOrWhiteSpace(search)) filters.Add(new QueryFilter("search", search.Trim()));
+        if (status is not null) filters.Add(new QueryFilter("status", status));
+        return filters;
     }
 }

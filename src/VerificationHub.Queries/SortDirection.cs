@@ -1,3 +1,3 @@
 namespace VerificationHub.Queries;
 
-public enum SortDirection { Asc, Desc }
+public enum SortDirection { Invalid = -1, Asc, Desc }

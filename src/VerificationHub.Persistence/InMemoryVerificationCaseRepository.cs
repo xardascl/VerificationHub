@@ -26,7 +26,7 @@ public sealed class InMemoryVerificationCaseRepository : IVerificationCaseReposi
     }
 
     public Task<PagedResult<VerificationCase>> ListAsync(
-        VerificationCaseQuery query, CancellationToken cancellationToken)
+        Query query, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var matches = QueryPipeline.ApplyFilters(cases.Values.AsQueryable(), query, Filters);

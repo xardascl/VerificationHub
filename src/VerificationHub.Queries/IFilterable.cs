@@ -1,3 +1,3 @@
 namespace VerificationHub.Queries;
 
-public interface IFilterable { IReadOnlyList<QueryFilter> Filters { get; } }
+public interface IFilterable { IReadOnlyList<QueryFilter> Filter { get; } }

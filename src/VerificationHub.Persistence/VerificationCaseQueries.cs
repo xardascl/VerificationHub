@@ -13,15 +13,13 @@ internal static class VerificationCaseQueries
             [VerificationCaseFilterName.Status] = FilterStatus
         };
 
-    private static readonly IReadOnlyDictionary<string, Func<IQueryable<VerificationCase>, SortDirection, IOrderedQueryable<VerificationCase>>> Sorts =
-        new Dictionary<string, Func<IQueryable<VerificationCase>, SortDirection, IOrderedQueryable<VerificationCase>>>
+    private static readonly IReadOnlyDictionary<string, IQuerySortKey<VerificationCase>> Sorts =
+        new Dictionary<string, IQuerySortKey<VerificationCase>>
         {
-            ["createdAt"] = (source, direction) => direction == SortDirection.Asc
-                ? source.OrderBy(x => x.CreatedAt)
-                : source.OrderByDescending(x => x.CreatedAt)
+            ["createdAt"] = new QuerySortKey<VerificationCase, DateTime>(x => x.CreatedAt)
         };
 
-    public static IOrderedQueryable<VerificationCase> Sort(IQueryable<VerificationCase> source, VerificationCaseQuery query) =>
+    public static IOrderedQueryable<VerificationCase> Sort(IQueryable<VerificationCase> source, Query query) =>
         QueryPipeline.ApplySort(source, query, Sorts, x => x.Id);
 
     public static IQueryable<VerificationCase> FilterStatus(IQueryable<VerificationCase> source, string value)

@@ -7,6 +7,6 @@ public interface IVerificationCaseService
 {
     Task<Guid> CreateAsync(CreateVerificationCaseRequest request, CancellationToken cancellationToken);
     Task<VerificationCaseResponse?> GetAsync(Guid id, CancellationToken cancellationToken);
-    Task<PagedResult<VerificationCaseResponse>> ListAsync(ListVerificationCasesRequest request,
+    Task<PagedResult<VerificationCaseResponse>> ListAsync(Query query,
         CancellationToken cancellationToken);
 }

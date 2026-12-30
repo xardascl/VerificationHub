@@ -239,6 +239,9 @@ public sealed class KycListApiTests : IAsyncLifetime
     [InlineData("")]
     [InlineData("  ")]
     [InlineData("invalid")]
+    [InlineData("0")]
+    [InlineData("1")]
+    [InlineData("99")]
     public async Task InvalidSortDirection_ReturnsBadRequest(string value)
     {
         using var response = await _client.GetAsync($"/verification-cases?sortDirection={Uri.EscapeDataString(value)}");

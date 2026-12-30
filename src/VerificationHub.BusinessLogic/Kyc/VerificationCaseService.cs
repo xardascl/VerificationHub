@@ -24,12 +24,13 @@ public sealed class VerificationCaseService(IVerificationCaseRepository reposito
         return entity is null ? null : Map(entity);
     }
 
-    public async Task<PagedResult<VerificationCaseResponse>> ListAsync(ListVerificationCasesRequest request,
+    public async Task<PagedResult<VerificationCaseResponse>> ListAsync(Query query,
         CancellationToken cancellationToken)
     {
-        var sort = request.Sort ?? new QuerySort("createdAt", SortDirection.Desc);
-        var query = new VerificationCaseQuery(sort, request.Filters, request.Paging);
-        var page = await repository.ListAsync(query, cancellationToken);
+        var effectiveQuery = query.Sort.Count == 0
+            ? query with { Sort = [new QuerySort("createdAt", SortDirection.Desc)] }
+            : query;
+        var page = await repository.ListAsync(effectiveQuery, cancellationToken);
         return new PagedResult<VerificationCaseResponse>(page.Items.Select(Map).ToArray(), page.TotalCount, page.Page, page.PageSize);
     }
 

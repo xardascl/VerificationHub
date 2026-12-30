@@ -1,3 +1,3 @@
 namespace VerificationHub.Queries;
 
-public interface ISortable { QuerySort? Sort { get; } }
+public interface ISortable { IReadOnlyList<QuerySort> Sort { get; } }

@@ -64,8 +64,8 @@ public sealed class KycListPostgresTests : IAsyncLifetime
 
         async Task AssertMatches(string search, params VerificationCase[] expected)
         {
-            var matches = await repository.ListAsync(new VerificationCaseQuery(
-                new QuerySort("createdAt", SortDirection.Desc), [new QueryFilter("search", search)],
+            var matches = await repository.ListAsync(new Query(
+                [new QuerySort("createdAt", SortDirection.Desc)], [new QueryFilter("search", search)],
                 new QueryPaging(1, 100)), CancellationToken.None);
             Assert.Equal(expected.Select(x => x.Id).Order(), matches.Items.Select(x => x.Id).Order());
             Assert.Equal(expected.Length, matches.TotalCount);
@@ -111,7 +111,7 @@ public sealed class KycListPostgresTests : IAsyncLifetime
             var actual = new List<Guid>();
             for (var page = 1; page <= 3; page++)
             {
-                var result = await repository.ListAsync(new VerificationCaseQuery(sort, filters, new QueryPaging(page, 10)), CancellationToken.None);
+                var result = await repository.ListAsync(new Query(sort is null ? [] : [sort], filters, new QueryPaging(page, 10)), CancellationToken.None);
                 Assert.Equal(20, result.TotalCount);
                 Assert.Equal(page, result.Page);
                 Assert.Equal(10, result.PageSize);
@@ -119,20 +119,54 @@ public sealed class KycListPostgresTests : IAsyncLifetime
             }
             Assert.Equal(expected, actual);
         }
-        var none = await repository.ListAsync(new VerificationCaseQuery(null,
+        var none = await repository.ListAsync(new Query([],
             [new("search", "Ex Anna"), new("status", "Rejected")], new QueryPaging(1, 10)), CancellationToken.None);
         Assert.Equal(0, none.TotalCount);
         Assert.Empty(none.Items);
-        var beyond = await repository.ListAsync(new VerificationCaseQuery(null, filters,
+        var beyond = await repository.ListAsync(new Query([], filters,
             new QueryPaging(int.MaxValue, 100)), CancellationToken.None);
         Assert.Equal(20, beyond.TotalCount);
         Assert.Empty(beyond.Items);
 
         await db.Database.ExecuteSqlInterpolatedAsync(
             $"""UPDATE "VerificationCases" SET "CreatedAt" = '2030-01-01T00:00:00Z' WHERE "Id" = {expected[^1]}""");
-        var noSort = await repository.ListAsync(new VerificationCaseQuery(null, filters,
+        var noSort = await repository.ListAsync(new Query([], filters,
             new QueryPaging(1, 100)), CancellationToken.None);
         Assert.Equal(expected, noSort.Items.Select(x => x.Id));
+    }
+
+    [Fact]
+    public async Task QueryPipeline_MultipleSortKeys_TranslatesToPostgres()
+    {
+        var options = new DbContextOptionsBuilder<VerificationDbContext>()
+            .UseNpgsql(database.GetConnectionString(), postgres =>
+                postgres.MigrationsAssembly(typeof(MigrationsAssembly).Assembly.FullName))
+            .Options;
+        await using var db = new VerificationDbContext(options);
+        await db.Database.MigrateAsync();
+        var alpha = new VerificationCase("Anna", "Alpha", null, new DateOnly(1995, 4, 12));
+        var beta = new VerificationCase("Boris", "Beta", null, new DateOnly(1995, 4, 12));
+        var gamma = new VerificationCase("Clara", "Gamma", null, new DateOnly(1995, 4, 12));
+        var alphaTie = new VerificationCase("Dora", "Alpha", null, new DateOnly(1995, 4, 12));
+        db.AddRange(alpha, beta, gamma, alphaTie);
+        await db.SaveChangesAsync();
+        var older = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var newer = new DateTime(2021, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"""UPDATE "VerificationCases" SET "CreatedAt" = {older} WHERE "Id" IN ({alpha.Id}, {beta.Id}, {alphaTie.Id})""");
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"""UPDATE "VerificationCases" SET "CreatedAt" = {newer} WHERE "Id" = {gamma.Id}""");
+        var query = new Query([new("createdAt", SortDirection.Desc), new("lastName", SortDirection.Asc)],
+            [], new QueryPaging(1, 10));
+        var keys = new Dictionary<string, IQuerySortKey<VerificationCase>>
+        {
+            ["createdAt"] = new QuerySortKey<VerificationCase, DateTime>(x => x.CreatedAt),
+            ["lastName"] = new QuerySortKey<VerificationCase, string>(x => x.LastName)
+        };
+        var ordered = QueryPipeline.ApplySort(db.VerificationCases.AsNoTracking(), query, keys, x => x.Id);
+        var ids = await ordered.Select(x => x.Id).ToArrayAsync();
+        var alphaIds = new[] { alpha.Id, alphaTie.Id }.OrderDescending();
+        Assert.Equal(new[] { gamma.Id }.Concat(alphaIds).Append(beta.Id), ids);
     }
 
     [Fact]

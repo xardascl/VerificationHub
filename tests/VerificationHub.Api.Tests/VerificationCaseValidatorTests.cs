@@ -15,9 +15,7 @@ public sealed class VerificationCaseValidatorTests
     [InlineData(100)]
     public void ValidateList_AllowedPageSizes_AreAccepted(int pageSize)
     {
-        var errors = _validator.ValidateList(new ListVerificationCasesParameters(Page: int.MaxValue, PageSize: pageSize), out var request);
-        Assert.Empty(errors);
-        Assert.Equal(new QueryPaging(int.MaxValue, pageSize), request.Paging);
+        Assert.Empty(_validator.ValidateList(new Query([], [], new QueryPaging(int.MaxValue, pageSize))));
     }
 
     [Theory]
@@ -27,58 +25,51 @@ public sealed class VerificationCaseValidatorTests
     [InlineData(1, 0, "pageSize")]
     public void ValidateList_InvalidPaging_ReturnsFieldError(int page, int pageSize, string field)
     {
-        var errors = _validator.ValidateList(new ListVerificationCasesParameters(Page: page, PageSize: pageSize), out _);
-        Assert.Contains(field, errors.Keys);
+        Assert.Contains(field, _validator.ValidateList(new Query([], [], new QueryPaging(page, pageSize))).Keys);
     }
 
     [Fact]
-    public void ValidateList_DefaultsAndInvalidFieldName()
+    public void ValidateList_ValidatesEverySortAndFilter_WithoutChangingQuery()
     {
-        Assert.Empty(_validator.ValidateList(new ListVerificationCasesParameters(), out var request));
-        Assert.Equal(new QueryPaging(1, 10), request.Paging);
-        Assert.Equal(new QuerySort("createdAt", SortDirection.Desc), request.Sort);
-        Assert.Empty(request.Filters);
-        var errors = _validator.ValidateList(new ListVerificationCasesParameters(FieldName: "unknown"), out _);
-        Assert.Contains("fieldName", errors.Keys);
+        var sorts = new QuerySort[] { new("createdAt", SortDirection.Desc) };
+        var filters = new QueryFilter[] { new("search", "Ex Anna"), new("status", "Draft") };
+        var query = new Query(sorts, filters, new QueryPaging(1, 10));
+        Assert.Empty(_validator.ValidateList(query));
+        Assert.Same(sorts, query.Sort);
+        Assert.Same(filters, query.Filter);
+        Assert.Equal(new QuerySort("createdAt", SortDirection.Desc), Assert.Single(query.Sort));
+        Assert.Equal(2, query.Filter.Count);
+        Assert.Empty(_validator.ValidateList(new Query([], [], new QueryPaging(1, 10))));
     }
 
     [Fact]
-    public void ValidateList_CombinesSearchAndStatusFilters()
+    public void ValidateList_InvalidAndDuplicateFields_ReturnErrors()
     {
-        var errors = _validator.ValidateList(
-            new ListVerificationCasesParameters(Search: " Ex Anna ", Status: "Draft"), out var request);
-        Assert.Empty(errors);
-        Assert.Contains(new QueryFilter("search", "Ex Anna"), request.Filters);
-        Assert.Contains(new QueryFilter("status", "Draft"), request.Filters);
-        Assert.Equal(2, request.Filters.Count);
-
-        errors = _validator.ValidateList(new ListVerificationCasesParameters(Status: "unknown"), out _);
-        Assert.Contains("status", errors.Keys);
+        var query = new Query(
+            [new("createdAt", SortDirection.Asc), new("createdAt", SortDirection.Desc), new("unknown", (SortDirection)99)],
+            [new("search", "Anna"), new("search", "Boris"), new("unknown", "x"), new("status", "invalid")],
+            new QueryPaging(0, 11));
+        var errors = _validator.ValidateList(query);
+        foreach (var field in new[] { "fieldName", "sortDirection", "filter", "status", "page", "pageSize" })
+            Assert.Contains(field, errors.Keys);
     }
 
-    [Theory]
-    [InlineData(null, false)]
-    [InlineData("desc", false)]
-    [InlineData("asc", true)]
-    [InlineData(" ASC ", true)]
-    [InlineData(" DeSc ", false)]
-    public void ValidateSortDirection_ValidValues_ReturnExpectedDirection(string? value, bool expectedAscending)
+    [Fact]
+    public void ValidateList_RejectsEachInvalidFieldIndependently()
     {
-        var errors = _validator.ValidateList(new ListVerificationCasesParameters(SortDirection: value), out var request);
-        Assert.Empty(errors);
-        Assert.Equal(expectedAscending ? SortDirection.Asc : SortDirection.Desc, request.Sort?.SortDirection);
+        var paging = new QueryPaging(1, 10);
+        var cases = new (Query Query, string Error)[]
+        {
+            (new Query([new("unknown", SortDirection.Asc)], [], paging), "fieldName"),
+            (new Query([new("createdAt", SortDirection.Asc), new("createdAt", SortDirection.Desc)], [], paging), "fieldName"),
+            (new Query([new("createdAt", (SortDirection)99)], [], paging), "sortDirection"),
+            (new Query([], [new("unknown", "value")], paging), "filter"),
+            (new Query([], [new("search", "Anna"), new("search", "Boris")], paging), "filter"),
+            (new Query([], [new("status", "unknown")], paging), "status")
+        };
+        foreach (var (query, error) in cases)
+            Assert.Contains(error, _validator.ValidateList(query).Keys);
     }
-
-    [Theory]
-    [InlineData("")]
-    [InlineData("  ")]
-    [InlineData("invalid")]
-    public void ValidateSortDirection_InvalidValues_ReturnErrors(string value)
-    {
-        var errors = _validator.ValidateList(new ListVerificationCasesParameters(SortDirection: value), out _);
-        Assert.Contains("sortDirection", errors.Keys);
-    }
-
     [Fact]
     public void Validate_ValidRequest_ReturnsNoErrors()
     {

@@ -6,9 +6,10 @@
 
 - [Фича #10](https://github.com/xardascl/VerificationHub/issues/10) добавляет пагинацию, фильтр статуса и общую обработку списков в ветках `codex/kyc-paging`. [ТЗ BA](https://github.com/xardascl/VerificationHub/wiki/KycListRequirements) · [Решение](https://github.com/xardascl/VerificationHub/wiki/KycList) · [Проверки](https://github.com/xardascl/VerificationHub/wiki/KycListQa).
 - По [контракту 2.0.0](https://github.com/xardascl/VerificationHub.Contracts/pull/2) ответ списка содержит `items`, `totalCount`, `page`, `pageSize`. Изменение несовместимо с клиентом, ожидающим массив. Деплой API и [интерфейса](https://github.com/xardascl/VerificationHub.Frontend/pull/4) должен быть согласован. Для проверки до слияния нужны обе ветки фичи.
-- Общие модели и интерфейсы собраны в `VerificationHub.Queries`. В `VerificationHub.Persistence` хелпер `QueryPipeline` применяет фильтры по И, сортировку и пагинацию. По умолчанию в реестре первыми идут новые заявки, при равных датах — больший ID. При отсутствии объекта сортировки в слое данных порядок задаёт ID по убыванию.
+- В [PR #14](https://github.com/xardascl/VerificationHub/pull/14) обработчик GET собирает единый `Query(Sort, Filter, Paging)` из `VerificationHub.Queries` до валидации. Валидатор возвращает только ошибки. Сервис и оба репозитория используют тот же тип запроса. Для пустого `Sort` сервис KYC создаёт копию с `createdAt DESC`.
+- `QueryPipeline` в слое данных объединяет фильтры по И и применяет ключи сортировки в заданном порядке. Последним ключом служит `Id DESC`, при пустом списке он единственный. HTTP-контракт реестра допускает один ключ `createdAt`. [Схема зависимостей](https://github.com/xardascl/VerificationHub/wiki/BackendKyc).
 - В UI добавлен статус (все или `Draft`), выбор 10, 20, 50, 100 строк, переход по страницам и диапазон результатов. В локальной базе к 4 заявкам добавлено 200 синтетических, повторный запуск `scripts/seed-kyc.sql` не создаёт дублей. Инструкция в [Wiki](https://github.com/xardascl/VerificationHub/wiki/KycDemo).
-- В Linux прошли 92 теста API и общих компонентов, 5 проверок с PostgreSQL и 8 тестов фронтенда. В Compose проверен обход всех 204 записей для каждого размера страницы.
+- В Linux прошли 89 тестов API и общих компонентов, 6 проверок с PostgreSQL и 8 тестов фронтенда. В Compose проверен обход всех 204 записей для каждого размера страницы. После рефакторинга Swagger не изменился, проверены 17 запросов к реестру. Следующий шаг — повторное ревью PR #14.
 
 ## Предыдущая итерация
 
@@ -18,8 +19,8 @@
 - Сортировка работает по `createdAt`. Для старых записей без даты миграция устанавливает Unix epoch, который UI показывает как «Дата неизвестна». Новые заявки получают UTC-время.
 - Compose запускает frontend, API и PostgreSQL. Интерфейс доступен на http://localhost:3000, создание заявок выполняется в Swagger на http://localhost:5080/swagger.
 - Точка входа, конфигурация и регистрация зависимостей находятся в `VerificationHub.Host`. Для запуска из IDE выберите этот проект. Команды Compose и порты прежние.
-- Библиотека `VerificationHub.Api` ссылается только на `VerificationHub.BusinessLogic.Abstractions`. В `Interfaces` находятся интерфейсы сервиса и валидатора, в `Models` — запросы и ответы. Реализации находятся в `VerificationHub.BusinessLogic/Kyc`. Сервис принимает `ListVerificationCasesRequest` и передаёт репозиторию `VerificationCaseQuery`. [Схема зависимостей](https://github.com/xardascl/VerificationHub/wiki/BackendKyc).
-- `VerificationHub.Persistence.Abstractions` содержит интерфейс репозитория, запрос списка, сущность, статус и `VerificationCaseLimits.NameMaxLength` (100 символов). Реализации хранилища находятся в `VerificationHub.Persistence`. Проект `VerificationHub.Persistence.Migrations` сохраняет идентификаторы миграций и схему БД.
+- Библиотека `VerificationHub.Api` ссылается только на `VerificationHub.BusinessLogic.Abstractions`. В `Interfaces` находятся интерфейсы сервиса и валидатора, в `Models` — запрос создания и ответы. Реализации находятся в `VerificationHub.BusinessLogic/Kyc`.
+- `VerificationHub.Persistence.Abstractions` содержит интерфейс репозитория, сущность, статус и `VerificationCaseLimits.NameMaxLength` (100 символов). Реализации хранилища находятся в `VerificationHub.Persistence`. Проект `VerificationHub.Persistence.Migrations` сохраняет идентификаторы миграций и схему БД.
 - В Linux прошли 68 тестов API и 4 теста PostgreSQL. Проверена подмена сервиса на всех трёх маршрутах через DI.
 - Добавлены прямые тесты `VerificationCaseValidatorTests` для обязательных полей, длины имён и границ даты.
 - По дополнительному замечанию ревью `IVerificationCaseValidator` зарегистрирован в DI. Добавлен тест подмены валидатора.

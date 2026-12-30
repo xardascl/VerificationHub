@@ -20,7 +20,7 @@ public sealed class PostgresVerificationCaseRepository(VerificationDbContext db)
         db.VerificationCases.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
 
     public async Task<PagedResult<VerificationCase>> ListAsync(
-        VerificationCaseQuery query, CancellationToken cancellationToken)
+        Query query, CancellationToken cancellationToken)
     {
         var matches = QueryPipeline.ApplyFilters(db.VerificationCases.AsNoTracking(), query, Filters);
         var total = await matches.LongCountAsync(cancellationToken);
