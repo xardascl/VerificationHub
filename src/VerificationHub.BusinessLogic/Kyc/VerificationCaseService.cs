@@ -1,7 +1,7 @@
 using VerificationHub.BusinessLogic.Abstractions.Interfaces;
 using VerificationHub.BusinessLogic.Abstractions.Models;
 using VerificationHub.Persistence.Abstractions;
-using VerificationHub.Queries;
+using VerificationHub.Common.Abstractions.SearchQuery;
 
 namespace VerificationHub.BusinessLogic.Kyc;
 
@@ -24,11 +24,11 @@ public sealed class VerificationCaseService(IVerificationCaseRepository reposito
         return entity is null ? null : Map(entity);
     }
 
-    public async Task<PagedResult<VerificationCaseResponse>> ListAsync(Query query,
+    public async Task<PagedResult<VerificationCaseResponse>> ListAsync(SearchQuery query,
         CancellationToken cancellationToken)
     {
         var effectiveQuery = query.Sort.Count == 0
-            ? query with { Sort = [new QuerySort("createdAt", SortDirection.Desc)] }
+            ? query with { Sort = [new SearchQuerySort("createdAt", SearchQuerySortDirection.Desc)] }
             : query;
         var page = await repository.ListAsync(effectiveQuery, cancellationToken);
         return new PagedResult<VerificationCaseResponse>(page.Items.Select(Map).ToArray(), page.TotalCount, page.Page, page.PageSize);

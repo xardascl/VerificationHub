@@ -1,29 +1,44 @@
 using VerificationHub.BusinessLogic.Abstractions.Interfaces;
 using VerificationHub.BusinessLogic.Abstractions.Models;
 using VerificationHub.Persistence.Abstractions;
-using VerificationHub.Queries;
+using VerificationHub.Common.Abstractions.SearchQuery;
 
 namespace VerificationHub.BusinessLogic.Kyc;
 
 public sealed class VerificationCaseValidator : IVerificationCaseValidator
 {
-    public Dictionary<string, string[]> ValidateList(Query query)
+    public Dictionary<string, string[]> ValidateList(SearchQuery query)
     {
         var errors = new Dictionary<string, string[]>();
+        if (query.Sort is null || query.Filter is null || query.Paging is null)
+        {
+            errors["query"] = ["Sort, filter and paging cannot be null."];
+            return errors;
+        }
         var sortFields = new HashSet<string>(StringComparer.Ordinal);
         foreach (var sort in query.Sort)
         {
+            if (sort is null || sort.FieldName is null)
+            {
+                errors["sort"] = ["Sort entries and fieldName cannot be null."];
+                continue;
+            }
             if (sort.FieldName != "createdAt")
                 errors["fieldName"] = ["Use createdAt."];
             else if (!sortFields.Add(sort.FieldName))
                 errors["fieldName"] = ["Duplicate sort field."];
-            if (sort.SortDirection is not (SortDirection.Asc or SortDirection.Desc))
+            if (sort.SortDirection is not (SearchQuerySortDirection.Asc or SearchQuerySortDirection.Desc))
                 errors["sortDirection"] = ["Use asc or desc."];
         }
 
         var filterFields = new HashSet<string>(StringComparer.Ordinal);
         foreach (var filter in query.Filter)
         {
+            if (filter is null || filter.FieldName is null || filter.Value is null)
+            {
+                errors["filter"] = ["Filter entries, fieldName and value cannot be null."];
+                continue;
+            }
             if (filter.FieldName is not ("search" or "status") || !filterFields.Add(filter.FieldName))
                 errors["filter"] = ["Use each supported filter once: search, status."];
             if (filter.FieldName == "status" && filter.Value != nameof(VerificationCaseStatus.Draft))

@@ -1,9 +1,9 @@
 using VerificationHub.Persistence;
-using VerificationHub.Queries;
+using VerificationHub.Common.Abstractions.SearchQuery;
 
 namespace VerificationHub.Api.Tests;
 
-public sealed class QueryPipelineTests
+public sealed class SearchQueryPipelineTests
 {
     private sealed record Item(int Id, string Name, string Status);
 
@@ -19,20 +19,20 @@ public sealed class QueryPipelineTests
         ["status"] = (items, value) => items.Where(x => x.Status == value)
     };
 
-    private static readonly Dictionary<string, IQuerySortKey<Item>> Sorts = new()
+    private static readonly Dictionary<string, ISearchQuerySortKey<Item>> Sorts = new()
     {
-        ["name"] = new QuerySortKey<Item, string>(x => x.Name),
-        ["status"] = new QuerySortKey<Item, string>(x => x.Status)
+        ["name"] = new SearchQuerySortKey<Item, string>(x => x.Name),
+        ["status"] = new SearchQuerySortKey<Item, string>(x => x.Status)
     };
 
     [Fact]
     public void FiltersAndPaging_WithoutSort_UseDescendingId()
     {
-        var query = new Query([], [new("name", "Anna"), new("status", "Open")], new QueryPaging(2, 2));
-        var matches = QueryPipeline.ApplyFilters(Items.AsQueryable(), query, Filters);
+        var query = new SearchQuery([], [new("name", "Anna"), new("status", "Open")], new SearchQueryPaging(2, 2));
+        var matches = SearchQueryPipeline.ApplyFilters(Items.AsQueryable(), query, Filters);
         var total = matches.LongCount();
-        var ordered = QueryPipeline.ApplySort(matches, query, Sorts, x => x.Id);
-        var page = new PagedResult<Item>(QueryPipeline.ApplyPaging(ordered, query, total).ToArray(),
+        var ordered = SearchQueryPipeline.ApplySort(matches, query, Sorts, x => x.Id);
+        var page = new PagedResult<Item>(SearchQueryPipeline.ApplyPaging(ordered, query, total).ToArray(),
             total, query.Paging.Page, query.Paging.PageSize);
         Assert.Equal(4, page.TotalCount);
         Assert.Equal(2, page.Page);
@@ -43,9 +43,9 @@ public sealed class QueryPipelineTests
     [Fact]
     public void MultipleSorts_RespectDirections_ThenDescendingId()
     {
-        var query = new Query([new("status", SortDirection.Desc), new("name", SortDirection.Asc)],
-            [], new QueryPaging(1, 10));
-        var ordered = QueryPipeline.ApplySort(Items.AsQueryable(), query, Sorts, x => x.Id);
+        var query = new SearchQuery([new("status", SearchQuerySortDirection.Desc), new("name", SearchQuerySortDirection.Asc)],
+            [], new SearchQueryPaging(1, 10));
+        var ordered = SearchQueryPipeline.ApplySort(Items.AsQueryable(), query, Sorts, x => x.Id);
         Assert.Equal(new[] { 6, 5, 4, 1, 2, 3 }, ordered.Select(x => x.Id));
     }
 }

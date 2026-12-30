@@ -26,7 +26,7 @@ $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 Get-Content -Raw -Encoding UTF8 scripts/seed-kyc.sql | docker compose exec -T -e PGCLIENTENCODING=UTF8 postgres psql -v ON_ERROR_STOP=1 -U verificationhub -d verificationhub
 ```
 
-Для [проверки навигации и фильтров](https://github.com/xardascl/VerificationHub/wiki/KycDemo) найдите `Демо` в поле ФИО. Обновляйте API и фронтенд вместе, так как [версия 2.0.0](https://github.com/xardascl/VerificationHub/wiki/KycList) меняет формат ответа списка.
+Для [проверки навигации и фильтров](https://github.com/xardascl/VerificationHub/wiki/KycDemo) найдите `Демо` в поле ФИО. В Swagger выполните `POST /verification-cases/search` с телом `{}` для первой страницы. Обновляйте API и фронтенд вместе. В [версии 2.0.0](https://github.com/xardascl/VerificationHub/wiki/KycList) клиент отправляет JSON `SearchQuery` и получает объект страницы.
 
 Для разработки и запуска тестов требуется .NET 10 SDK. Стартовый проект в IDE — `VerificationHub.Host`. Для [запуска без Docker](https://github.com/xardascl/VerificationHub/wiki/BackendKyc) доступно хранилище в памяти.
 

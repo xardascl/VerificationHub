@@ -4,7 +4,7 @@
     <Project Path="src/VerificationHub.Host/VerificationHub.Host.csproj" />
     <Project Path="src/VerificationHub.BusinessLogic/VerificationHub.BusinessLogic.csproj" />
     <Project Path="src/VerificationHub.BusinessLogic.Abstractions/VerificationHub.BusinessLogic.Abstractions.csproj" />
-    <Project Path="src/VerificationHub.Queries/VerificationHub.Queries.csproj" />
+    <Project Path="src/VerificationHub.Common.Abstractions/VerificationHub.Common.Abstractions.csproj" />
     <Project Path="src/VerificationHub.Persistence.Abstractions/VerificationHub.Persistence.Abstractions.csproj" />
     <Project Path="src/VerificationHub.Persistence.Migrations/VerificationHub.Persistence.Migrations.csproj" />
     <Project Path="src/VerificationHub.Persistence/VerificationHub.Persistence.csproj" />

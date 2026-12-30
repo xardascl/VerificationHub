@@ -1,9 +1,9 @@
 using System.Linq.Expressions;
-using VerificationHub.Queries;
+using VerificationHub.Common.Abstractions.SearchQuery;
 
 namespace VerificationHub.Persistence;
 
-public static class QueryPipeline
+public static class SearchQueryPipeline
 {
     public static IQueryable<T> ApplyFilters<T>(IQueryable<T> source, IFilterable query,
         IReadOnlyDictionary<string, Func<IQueryable<T>, string, IQueryable<T>>> allowedFilters)
@@ -18,13 +18,13 @@ public static class QueryPipeline
     }
 
     public static IOrderedQueryable<T> ApplySort<T, TId>(IQueryable<T> source, ISortable query,
-        IReadOnlyDictionary<string, IQuerySortKey<T>> allowedSorts,
+        IReadOnlyDictionary<string, ISearchQuerySortKey<T>> allowedSorts,
         Expression<Func<T, TId>> id)
     {
         IOrderedQueryable<T>? ordered = null;
         foreach (var sort in query.Sort)
         {
-            if (sort.SortDirection is not (SortDirection.Asc or SortDirection.Desc) ||
+            if (sort.SortDirection is not (SearchQuerySortDirection.Asc or SearchQuerySortDirection.Desc) ||
                 !allowedSorts.TryGetValue(sort.FieldName, out var key))
                 throw new ArgumentException("Invalid sort.", nameof(query));
             ordered = ordered is null ? key.Order(source, sort.SortDirection) : key.Then(ordered, sort.SortDirection);

@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using VerificationHub.BusinessLogic.Abstractions.Interfaces;
 using VerificationHub.BusinessLogic.Abstractions.Models;
-using VerificationHub.Queries;
+using VerificationHub.Common.Abstractions.SearchQuery;
 
 namespace VerificationHub.Api.Kyc;
 
@@ -21,7 +21,8 @@ public static class VerificationCaseEndpoints
             .WithName(GetRouteName)
             .Produces<VerificationCaseResponse>()
             .Produces(StatusCodes.Status404NotFound);
-        group.MapGet("/", ListAsync)
+        group.MapPost("/search", SearchAsync)
+            .WithName("listVerificationCases")
             .WithDescription("Searches literal word prefixes in last, first, patronymic order, ignoring case. " +
                 "Words may be skipped. Status and search are combined with AND. " +
                 "Sort by createdAt (default), asc or desc (default desc), then id descending. " +
@@ -51,36 +52,14 @@ public static class VerificationCaseEndpoints
         return response is null ? Results.NotFound() : Results.Ok(response);
     }
 
-    private static async Task<IResult> ListAsync(
-        IVerificationCaseService service, IVerificationCaseValidator validator,
-        CancellationToken cancellationToken,
-        string? search, string? status, string? fieldName, string? sortDirection, int? page, int? pageSize)
+    private static async Task<IResult> SearchAsync(
+        SearchQuery query, IVerificationCaseService service, IVerificationCaseValidator validator,
+        CancellationToken cancellationToken)
     {
-        var query = new Query(BindSort(fieldName, sortDirection), BindFilters(search, status),
-            new QueryPaging(page ?? 1, pageSize ?? 10));
         var errors = validator.ValidateList(query);
         if (errors.Count > 0)
             return Results.ValidationProblem(errors);
         return Results.Ok(await service.ListAsync(query, cancellationToken));
     }
 
-    private static IReadOnlyList<QuerySort> BindSort(string? fieldName, string? sortDirection)
-    {
-        if (fieldName is null && sortDirection is null) return [];
-        var direction = sortDirection?.Trim().ToLowerInvariant() switch
-        {
-            null or "desc" => SortDirection.Desc,
-            "asc" => SortDirection.Asc,
-            _ => SortDirection.Invalid
-        };
-        return [new QuerySort(fieldName ?? "createdAt", direction)];
-    }
-
-    private static IReadOnlyList<QueryFilter> BindFilters(string? search, string? status)
-    {
-        var filters = new List<QueryFilter>();
-        if (!string.IsNullOrWhiteSpace(search)) filters.Add(new QueryFilter("search", search.Trim()));
-        if (status is not null) filters.Add(new QueryFilter("status", status));
-        return filters;
-    }
 }

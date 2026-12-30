@@ -1,4 +1,4 @@
-using VerificationHub.Queries;
+using VerificationHub.Common.Abstractions.SearchQuery;
 using VerificationHub.BusinessLogic.Abstractions.Models;
 using VerificationHub.BusinessLogic.Kyc;
 
@@ -15,7 +15,7 @@ public sealed class VerificationCaseValidatorTests
     [InlineData(100)]
     public void ValidateList_AllowedPageSizes_AreAccepted(int pageSize)
     {
-        Assert.Empty(_validator.ValidateList(new Query([], [], new QueryPaging(int.MaxValue, pageSize))));
+        Assert.Empty(_validator.ValidateList(new SearchQuery([], [], new SearchQueryPaging(int.MaxValue, pageSize))));
     }
 
     [Theory]
@@ -25,30 +25,30 @@ public sealed class VerificationCaseValidatorTests
     [InlineData(1, 0, "pageSize")]
     public void ValidateList_InvalidPaging_ReturnsFieldError(int page, int pageSize, string field)
     {
-        Assert.Contains(field, _validator.ValidateList(new Query([], [], new QueryPaging(page, pageSize))).Keys);
+        Assert.Contains(field, _validator.ValidateList(new SearchQuery([], [], new SearchQueryPaging(page, pageSize))).Keys);
     }
 
     [Fact]
     public void ValidateList_ValidatesEverySortAndFilter_WithoutChangingQuery()
     {
-        var sorts = new QuerySort[] { new("createdAt", SortDirection.Desc) };
-        var filters = new QueryFilter[] { new("search", "Ex Anna"), new("status", "Draft") };
-        var query = new Query(sorts, filters, new QueryPaging(1, 10));
+        var sorts = new SearchQuerySort[] { new("createdAt", SearchQuerySortDirection.Desc) };
+        var filters = new SearchQueryFilter[] { new("search", "Ex Anna"), new("status", "Draft") };
+        var query = new SearchQuery(sorts, filters, new SearchQueryPaging(1, 10));
         Assert.Empty(_validator.ValidateList(query));
         Assert.Same(sorts, query.Sort);
         Assert.Same(filters, query.Filter);
-        Assert.Equal(new QuerySort("createdAt", SortDirection.Desc), Assert.Single(query.Sort));
+        Assert.Equal(new SearchQuerySort("createdAt", SearchQuerySortDirection.Desc), Assert.Single(query.Sort));
         Assert.Equal(2, query.Filter.Count);
-        Assert.Empty(_validator.ValidateList(new Query([], [], new QueryPaging(1, 10))));
+        Assert.Empty(_validator.ValidateList(new SearchQuery([], [], new SearchQueryPaging(1, 10))));
     }
 
     [Fact]
     public void ValidateList_InvalidAndDuplicateFields_ReturnErrors()
     {
-        var query = new Query(
-            [new("createdAt", SortDirection.Asc), new("createdAt", SortDirection.Desc), new("unknown", (SortDirection)99)],
+        var query = new SearchQuery(
+            [new("createdAt", SearchQuerySortDirection.Asc), new("createdAt", SearchQuerySortDirection.Desc), new("unknown", (SearchQuerySortDirection)99)],
             [new("search", "Anna"), new("search", "Boris"), new("unknown", "x"), new("status", "invalid")],
-            new QueryPaging(0, 11));
+            new SearchQueryPaging(0, 11));
         var errors = _validator.ValidateList(query);
         foreach (var field in new[] { "fieldName", "sortDirection", "filter", "status", "page", "pageSize" })
             Assert.Contains(field, errors.Keys);
@@ -57,15 +57,15 @@ public sealed class VerificationCaseValidatorTests
     [Fact]
     public void ValidateList_RejectsEachInvalidFieldIndependently()
     {
-        var paging = new QueryPaging(1, 10);
-        var cases = new (Query Query, string Error)[]
+        var paging = new SearchQueryPaging(1, 10);
+        var cases = new (SearchQuery SearchQuery, string Error)[]
         {
-            (new Query([new("unknown", SortDirection.Asc)], [], paging), "fieldName"),
-            (new Query([new("createdAt", SortDirection.Asc), new("createdAt", SortDirection.Desc)], [], paging), "fieldName"),
-            (new Query([new("createdAt", (SortDirection)99)], [], paging), "sortDirection"),
-            (new Query([], [new("unknown", "value")], paging), "filter"),
-            (new Query([], [new("search", "Anna"), new("search", "Boris")], paging), "filter"),
-            (new Query([], [new("status", "unknown")], paging), "status")
+            (new SearchQuery([new("unknown", SearchQuerySortDirection.Asc)], [], paging), "fieldName"),
+            (new SearchQuery([new("createdAt", SearchQuerySortDirection.Asc), new("createdAt", SearchQuerySortDirection.Desc)], [], paging), "fieldName"),
+            (new SearchQuery([new("createdAt", (SearchQuerySortDirection)99)], [], paging), "sortDirection"),
+            (new SearchQuery([], [new("unknown", "value")], paging), "filter"),
+            (new SearchQuery([], [new("search", "Anna"), new("search", "Boris")], paging), "filter"),
+            (new SearchQuery([], [new("status", "unknown")], paging), "status")
         };
         foreach (var (query, error) in cases)
             Assert.Contains(error, _validator.ValidateList(query).Keys);

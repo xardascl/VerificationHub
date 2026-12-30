@@ -1,5 +1,5 @@
 using VerificationHub.Persistence.Abstractions;
-using VerificationHub.Queries;
+using VerificationHub.Common.Abstractions.SearchQuery;
 
 namespace VerificationHub.Persistence;
 
@@ -13,14 +13,14 @@ internal static class VerificationCaseQueries
             [VerificationCaseFilterName.Status] = FilterStatus
         };
 
-    private static readonly IReadOnlyDictionary<string, IQuerySortKey<VerificationCase>> Sorts =
-        new Dictionary<string, IQuerySortKey<VerificationCase>>
+    private static readonly IReadOnlyDictionary<string, ISearchQuerySortKey<VerificationCase>> Sorts =
+        new Dictionary<string, ISearchQuerySortKey<VerificationCase>>
         {
-            ["createdAt"] = new QuerySortKey<VerificationCase, DateTime>(x => x.CreatedAt)
+            ["createdAt"] = new SearchQuerySortKey<VerificationCase, DateTime>(x => x.CreatedAt)
         };
 
-    public static IOrderedQueryable<VerificationCase> Sort(IQueryable<VerificationCase> source, Query query) =>
-        QueryPipeline.ApplySort(source, query, Sorts, x => x.Id);
+    public static IOrderedQueryable<VerificationCase> Sort(IQueryable<VerificationCase> source, SearchQuery query) =>
+        SearchQueryPipeline.ApplySort(source, query, Sorts, x => x.Id);
 
     public static IQueryable<VerificationCase> FilterStatus(IQueryable<VerificationCase> source, string value)
     {

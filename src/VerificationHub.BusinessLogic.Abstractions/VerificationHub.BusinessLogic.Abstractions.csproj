@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
-    <ProjectReference Include="../VerificationHub.Queries/VerificationHub.Queries.csproj" />
+    <ProjectReference Include="../VerificationHub.Common.Abstractions/VerificationHub.Common.Abstractions.csproj" />
   </ItemGroup>
 </Project>

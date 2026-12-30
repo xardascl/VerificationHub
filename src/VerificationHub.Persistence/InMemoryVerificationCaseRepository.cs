@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 using VerificationHub.Persistence.Abstractions;
-using VerificationHub.Queries;
+using VerificationHub.Common.Abstractions.SearchQuery;
 
 namespace VerificationHub.Persistence;
 
@@ -26,13 +26,13 @@ public sealed class InMemoryVerificationCaseRepository : IVerificationCaseReposi
     }
 
     public Task<PagedResult<VerificationCase>> ListAsync(
-        Query query, CancellationToken cancellationToken)
+        SearchQuery query, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var matches = QueryPipeline.ApplyFilters(cases.Values.AsQueryable(), query, Filters);
+        var matches = SearchQueryPipeline.ApplyFilters(cases.Values.AsQueryable(), query, Filters);
         var total = matches.LongCount();
         var ordered = VerificationCaseQueries.Sort(matches, query);
-        var items = QueryPipeline.ApplyPaging(ordered, query, total).ToArray();
+        var items = SearchQueryPipeline.ApplyPaging(ordered, query, total).ToArray();
         return Task.FromResult(new PagedResult<VerificationCase>(items, total, query.Paging.Page, query.Paging.PageSize));
     }
 

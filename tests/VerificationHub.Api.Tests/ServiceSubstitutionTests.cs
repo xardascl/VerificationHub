@@ -1,4 +1,4 @@
-using VerificationHub.Queries;
+using VerificationHub.Common.Abstractions.SearchQuery;
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Builder;
@@ -40,25 +40,29 @@ public sealed class ServiceSubstitutionTests
         Assert.Equal(service.Item, await detail.Content.ReadFromJsonAsync<VerificationCaseResponse>());
         Assert.Equal(id, service.RequestedId);
 
-        using var list = await client.GetAsync("/verification-cases?search=%20Ex%20&sortDirection=%20AsC%20");
+        using var list = await client.PostAsJsonAsync("/verification-cases/search", new
+        {
+            sort = new[] { new { fieldName = "createdAt", sortDirection = "AsC" } },
+            filter = new[] { new { fieldName = "search", value = "Ex" } }
+        });
         Assert.Equal(HttpStatusCode.OK, list.StatusCode);
         var page = await list.Content.ReadFromJsonAsync<PagedResult<VerificationCaseResponse>>();
         Assert.Equal(service.Item, Assert.Single(page!.Items));
 
-        using var defaults = await client.GetAsync("/verification-cases");
+        using var defaults = await client.PostAsJsonAsync("/verification-cases/search", new { });
         Assert.Equal(HttpStatusCode.OK, defaults.StatusCode);
         Assert.Collection(service.ListRequests,
             request =>
             {
-                Assert.Equal(new QueryFilter("search", "Ex"), Assert.Single(request.Filter));
-                Assert.Equal(new QuerySort("createdAt", SortDirection.Asc), Assert.Single(request.Sort));
-                Assert.Equal(new QueryPaging(1, 10), request.Paging);
+                Assert.Equal(new SearchQueryFilter("search", "Ex"), Assert.Single(request.Filter));
+                Assert.Equal(new SearchQuerySort("createdAt", SearchQuerySortDirection.Asc), Assert.Single(request.Sort));
+                Assert.Equal(new SearchQueryPaging(1, 10), request.Paging);
             },
             request =>
             {
                 Assert.Empty(request.Filter);
                 Assert.Empty(request.Sort);
-                Assert.Equal(new QueryPaging(1, 10), request.Paging);
+                Assert.Equal(new SearchQueryPaging(1, 10), request.Paging);
             });
         Assert.Equal(validator.Queries.Count, service.ListRequests.Count);
         for (var i = 0; i < validator.Queries.Count; i++)
@@ -75,7 +79,7 @@ public sealed class ServiceSubstitutionTests
             new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
         public CreateVerificationCaseRequest? Request { get; private set; }
         public Guid RequestedId { get; private set; }
-        public List<Query> ListRequests { get; } = [];
+        public List<SearchQuery> ListRequests { get; } = [];
         public int CreateCalls { get; private set; }
         public int GetCalls { get; private set; }
 
@@ -94,7 +98,7 @@ public sealed class ServiceSubstitutionTests
         }
 
         public Task<PagedResult<VerificationCaseResponse>> ListAsync(
-            Query request, CancellationToken cancellationToken)
+            SearchQuery request, CancellationToken cancellationToken)
         {
             ListRequests.Add(request);
             return Task.FromResult(new PagedResult<VerificationCaseResponse>([Item], 1, 1, 10));
@@ -104,10 +108,10 @@ public sealed class ServiceSubstitutionTests
     private sealed class RecordingValidator : IVerificationCaseValidator
     {
         private readonly VerificationCaseValidator inner = new();
-        public List<Query> Queries { get; } = [];
+        public List<SearchQuery> Queries { get; } = [];
         public Dictionary<string, string[]> Validate(CreateVerificationCaseRequest request) => inner.Validate(request);
 
-        public Dictionary<string, string[]> ValidateList(Query query)
+        public Dictionary<string, string[]> ValidateList(SearchQuery query)
         {
             var sorts = query.Sort.ToArray();
             var filters = query.Filter.ToArray();
