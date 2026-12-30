@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using VerificationHub.BusinessLogic.Abstractions.Interfaces;
 using VerificationHub.BusinessLogic.Abstractions.Models;
+using VerificationHub.Common.Abstractions.SearchQuery;
 
 namespace VerificationHub.Api.Kyc;
 
@@ -20,11 +21,13 @@ public static class VerificationCaseEndpoints
             .WithName(GetRouteName)
             .Produces<VerificationCaseResponse>()
             .Produces(StatusCodes.Status404NotFound);
-        group.MapGet("/", ListAsync)
+        group.MapPost("/search", SearchAsync)
+            .WithName("listVerificationCases")
             .WithDescription("Searches literal word prefixes in last, first, patronymic order, ignoring case. " +
-                "Words may be skipped. Whitespace separates words and each word may match once. " +
-                "Sort by creation time with sortDirection=asc or desc (default desc), then by id descending.")
-            .Produces<VerificationCaseResponse[]>()
+                "Words may be skipped. Status and search are combined with AND. " +
+                "Sort by createdAt (default), asc or desc (default desc), then id descending. " +
+                "Page defaults to 1; pageSize defaults to 10 and supports 10, 20, 50, 100.")
+            .Produces<PagedResult<VerificationCaseResponse>>()
             .ProducesValidationProblem();
     }
 
@@ -49,13 +52,14 @@ public static class VerificationCaseEndpoints
         return response is null ? Results.NotFound() : Results.Ok(response);
     }
 
-    private static async Task<IResult> ListAsync(
-        IVerificationCaseService service, IVerificationCaseValidator validator,
-        CancellationToken cancellationToken, string? search, string? sortDirection)
+    private static async Task<IResult> SearchAsync(
+        SearchQuery query, IVerificationCaseService service, IVerificationCaseValidator validator,
+        CancellationToken cancellationToken)
     {
-        var errors = validator.ValidateSortDirection(sortDirection, out var ascending);
+        var errors = validator.ValidateList(query);
         if (errors.Count > 0)
             return Results.ValidationProblem(errors);
-        return Results.Ok(await service.ListAsync(new ListVerificationCasesRequest(search, ascending), cancellationToken));
+        return Results.Ok(await service.ListAsync(query, cancellationToken));
     }
+
 }

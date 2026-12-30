@@ -34,23 +34,153 @@ public sealed class KycListApiTests : IAsyncLifetime
         return body.Id;
     }
 
+    private async Task<CasePage> SearchAsync(object query)
+    {
+        using var response = await _client.PostAsJsonAsync("/verification-cases/search", query);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<CasePage>())!;
+    }
+
     private async Task<CaseItem[]> ListAsync(string? search = null, string? sortDirection = null)
     {
-        var parameters = new List<string>();
-        if (search is not null) parameters.Add($"search={Uri.EscapeDataString(search)}");
-        if (sortDirection is not null) parameters.Add($"sortDirection={Uri.EscapeDataString(sortDirection)}");
-        var path = "/verification-cases" + (parameters.Count == 0 ? "" : "?" + string.Join("&", parameters));
-        using var response = await _client.GetAsync(path);
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        return Assert.IsType<CaseItem[]>(await response.Content.ReadFromJsonAsync<CaseItem[]>());
+        var sort = sortDirection is null ? Array.Empty<object>() : [new { fieldName = "createdAt", sortDirection }];
+        var filter = search is null ? Array.Empty<object>() : [new { fieldName = "search", value = search }];
+        return (await SearchAsync(new { sort, filter, paging = new { page = 1, pageSize = 100 } })).Items;
     }
 
     [Fact]
-    public async Task EmptyStore_ReturnsEmptyArray()
+    public async Task List_DefaultsAndOutOfRangePages_ReturnMetadata()
     {
-        Assert.Empty(await ListAsync());
+        await CreateAsync("Anna", "Example");
+        var defaults = await SearchAsync(new { });
+        Assert.Equal(1, defaults.Page);
+        Assert.Equal(10, defaults.PageSize);
+        Assert.Equal(1, defaults.TotalCount);
+        Assert.Single(defaults.Items);
+        var partial = await SearchAsync(new { paging = new { pageSize = 20 } });
+        Assert.Equal(1, partial.Page);
+        Assert.Equal(20, partial.PageSize);
+        var beyond = await SearchAsync(new { paging = new { page = int.MaxValue, pageSize = 100 } });
+        Assert.Equal(int.MaxValue, beyond.Page);
+        Assert.Equal(100, beyond.PageSize);
+        Assert.Equal(1, beyond.TotalCount);
+        Assert.Empty(beyond.Items);
     }
 
+    [Theory]
+    [InlineData("null")]
+    [InlineData("""{"sort":null}""")]
+    [InlineData("""{"filter":null}""")]
+    [InlineData("""{"paging":null}""")]
+    [InlineData("""{"unknown":1}""")]
+    [InlineData("""{"paging":{"extra":1}}""")]
+    [InlineData("""{"sort":[null]}""")]
+    [InlineData("""{"filter":[null]}""")]
+    [InlineData("""{"sort":[{"fieldName":"createdAt","sortDirection":null}]}""")]
+    [InlineData("""{"sort":[{"fieldName":null,"sortDirection":"asc"}]}""")]
+    [InlineData("""{"filter":[{"fieldName":"search","value":"A","extra":1}]}""")]
+    [InlineData("""{"paging":{"page":null}}""")]
+    [InlineData("""{"paging":{"pageSize":null}}""")]
+    [InlineData("""{"sort":[{"fieldName":"createdAt","sortDirection":"sideways"}]}""")]
+    [InlineData("""{"sort":[{"fieldName":"createdAt","sortDirection":"asc, desc"}]}""")]
+    [InlineData("""{"sort":[{"fieldName":"createdAt","sortDirection":1}]}""")]
+    [InlineData("""{"sort":[{"fieldName":"createdAt","sortDirection":"1"}]}""")]
+    [InlineData("""{"sort":[{"fieldName":"createdAt"}]}""")]
+    [InlineData("""{"sort":[{"sortDirection":"asc"}]}""")]
+    [InlineData("""{"filter":[{"fieldName":"search"}]}""")]
+    [InlineData("""{"filter":[{"value":"Anna"}]}""")]
+    [InlineData("""{"filter":[{"fieldName":"search","value":null}]}""")]
+    [InlineData("""{"filter":[{"fieldName":"search","value":42}]}""")]
+    [InlineData("""{"filter":[{"fieldName":"search","value":"A"},{"fieldName":"search","value":"B"}]}""")]
+    [InlineData("""{"sort":[{"fieldName":"createdAt","sortDirection":"asc"},{"fieldName":"createdAt","sortDirection":"desc"}]}""")]
+    [InlineData("""{"filter":[{"fieldName":"unknown","value":"A"}]}""")]
+    [InlineData("""{"filter":[{"fieldName":"status","value":"unknown"}]}""")]
+    [InlineData("""{"sort":[{"fieldName":"unknown","sortDirection":"asc"}]}""")]
+    [InlineData("""{"paging":{"page":0}}""")]
+    [InlineData("""{"paging":{"page":2147483648}}""")]
+    [InlineData("""{"paging":{"page":"1"}}""")]
+    [InlineData("""{"paging":{"pageSize":11}}""")]
+    public async Task InvalidSearch_ReturnsBadRequest(string json)
+    {
+        using var content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
+        using var response = await _client.PostAsync("/verification-cases/search", content);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task SearchWithoutBody_ReturnsBadRequest()
+    {
+        using var response = await _client.PostAsync("/verification-cases/search",
+            new StringContent("", System.Text.Encoding.UTF8, "application/json"));
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task SearchResponse_ContainsContractFields()
+    {
+        var id = await CreateAsync("Anna", "Example", "Testovna");
+        using var response = await _client.PostAsJsonAsync("/verification-cases/search", new
+        {
+            sort = new[] { new { fieldName = "createdAt", sortDirection = "desc" } },
+            filter = new[] { new { fieldName = "search", value = "Ex Anna" } },
+            paging = new { page = 1, pageSize = 10 }
+        });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+        Assert.Equal(1, body.GetProperty("page").GetInt32());
+        Assert.Equal(10, body.GetProperty("pageSize").GetInt32());
+        Assert.Equal(1, body.GetProperty("totalCount").GetInt64());
+        var item = Assert.Single(body.GetProperty("items").EnumerateArray());
+        Assert.Equal(id, item.GetProperty("id").GetGuid());
+        Assert.Equal("Anna", item.GetProperty("firstName").GetString());
+        Assert.Equal("Example", item.GetProperty("lastName").GetString());
+        Assert.Equal("Testovna", item.GetProperty("patronymic").GetString());
+        Assert.Equal("1995-04-12", item.GetProperty("dateOfBirth").GetString());
+        Assert.Equal("Draft", item.GetProperty("status").GetString());
+        Assert.Equal(System.Text.Json.JsonValueKind.String, item.GetProperty("createdAt").ValueKind);
+    }
+
+    [Fact]
+    public async Task StatusAndName_AreCombinedBeforePagination()
+    {
+        await CreateAsync("Anna", "Example");
+        await CreateAsync("Boris", "Sample");
+        var result = await SearchAsync(new { filter = new[] {
+            new { fieldName = "search", value = "Ex Anna" }, new { fieldName = "status", value = "Draft" }
+        }, paging = new { pageSize = 10 } });
+        Assert.Equal(1, result.TotalCount);
+        Assert.Equal("Anna", Assert.Single(result.Items).FirstName);
+    }
+
+    [Fact]
+    public async Task Pages_FilterBeforePaging_AndCoverAllMatchesWithoutDuplicates()
+    {
+        var expected = new HashSet<Guid>();
+        for (var i = 0; i < 200; i++) expected.Add(await CreateAsync("Anna", "Example"));
+        for (var i = 0; i < 12; i++) await CreateAsync("Boris", "Sample");
+        var actual = new List<CaseItem>();
+        for (var page = 1; page <= 3; page++)
+        {
+            var result = await SearchAsync(new {
+                sort = new[] { new { fieldName = "createdAt", sortDirection = "asc" } },
+                filter = new[] { new { fieldName = "search", value = "Ex Anna" } },
+                paging = new { page, pageSize = 100 }
+            });
+            Assert.Equal(200, result.TotalCount);
+            Assert.Equal(page, result.Page);
+            Assert.Equal(100, result.PageSize);
+            Assert.Equal(page <= 2 ? 100 : 0, result.Items.Length);
+            actual.AddRange(result.Items);
+        }
+        Assert.Equal(200, actual.Select(x => x.Id).Distinct().Count());
+        Assert.True(expected.SetEquals(actual.Select(x => x.Id)));
+        for (var i = 1; i < actual.Count; i++)
+        {
+            Assert.True(actual[i - 1].CreatedAt <= actual[i].CreatedAt);
+            if (actual[i - 1].CreatedAt == actual[i].CreatedAt)
+                Assert.True(actual[i - 1].Id.CompareTo(actual[i].Id) > 0);
+        }
+    }
     [Fact]
     public async Task List_ReturnsFullDataAndOrdersByCreatedAtDescending()
     {
@@ -142,18 +272,7 @@ public sealed class KycListApiTests : IAsyncLifetime
             Assert.True(items[0].Id.CompareTo(items[1].Id) > 0);
     }
 
-    [Theory]
-    [InlineData("")]
-    [InlineData("  ")]
-    [InlineData("invalid")]
-    public async Task InvalidSortDirection_ReturnsBadRequest(string value)
-    {
-        using var response = await _client.GetAsync($"/verification-cases?sortDirection={Uri.EscapeDataString(value)}");
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        var problem = await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
-        Assert.True(problem.GetProperty("errors").TryGetProperty("sortDirection", out _));
-    }
-
+    private sealed record CasePage(CaseItem[] Items, long TotalCount, int Page, int PageSize);
     private sealed record CreatedCase(Guid Id);
     private sealed record CaseItem(Guid Id, string FirstName, string LastName, string? Patronymic,
         string DateOfBirth, string Status, DateTimeOffset CreatedAt);

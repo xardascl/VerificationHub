@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using VerificationHub.Api.Kyc;
 using VerificationHub.BusinessLogic.Abstractions.Interfaces;
@@ -24,9 +23,10 @@ public static class Program
         builder.Services.AddScoped<IVerificationCaseValidator, VerificationCaseValidator>();
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen(options =>
-            options.SwaggerDoc("v1", new() { Title = "VerificationHub.Api", Version = "1.0" }));
-        builder.Services.ConfigureHttpJsonOptions(options =>
-            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+        {
+            options.SwaggerDoc("v1", new() { Title = "VerificationHub.Api", Version = "1.0" });
+            options.OperationFilter<SearchQueryExampleFilter>();
+        });
 
         if (builder.Configuration.GetValue<bool>("Storage:UseInMemory"))
         {

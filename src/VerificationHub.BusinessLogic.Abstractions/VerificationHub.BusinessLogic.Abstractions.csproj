@@ -1,1 +1,5 @@
-<Project Sdk="Microsoft.NET.Sdk" />
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../VerificationHub.Common.Abstractions/VerificationHub.Common.Abstractions.csproj" />
+  </ItemGroup>
+</Project>
