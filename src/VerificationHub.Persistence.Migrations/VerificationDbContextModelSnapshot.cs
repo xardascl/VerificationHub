@@ -22,6 +22,63 @@ namespace VerificationHub.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("VerificationHub.Persistence.Abstractions.PassportDocument", b =>
+                {
+                    b.Property<Guid>("CaseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CreationHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("CreationKey")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DivisionCode")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)");
+
+                    b.Property<byte[]>("Image")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<DateOnly>("IssuedAt")
+                        .HasColumnType("date");
+
+                    b.Property<string>("IssuedBy")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("Issues")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("PassportNumber")
+                        .IsRequired()
+                        .HasMaxLength(6)
+                        .HasColumnType("character varying(6)");
+
+                    b.Property<string>("PassportSeries")
+                        .IsRequired()
+                        .HasMaxLength(4)
+                        .HasColumnType("character varying(4)");
+
+                    b.Property<long>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("CaseId");
+
+                    b.HasIndex("CreationKey")
+                        .IsUnique();
+
+                    b.ToTable("PassportDocuments", (string)null);
+                });
+
             modelBuilder.Entity("VerificationHub.Persistence.Abstractions.VerificationCase", b =>
                 {
                     b.Property<Guid>("Id")
@@ -55,6 +112,15 @@ namespace VerificationHub.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("VerificationCases", (string)null);
+                });
+
+            modelBuilder.Entity("VerificationHub.Persistence.Abstractions.PassportDocument", b =>
+                {
+                    b.HasOne("VerificationHub.Persistence.Abstractions.VerificationCase", null)
+                        .WithOne()
+                        .HasForeignKey("VerificationHub.Persistence.Abstractions.PassportDocument", "CaseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

@@ -14,6 +14,7 @@ public static class VerificationCaseEndpoints
     public static void Map(WebApplication app)
     {
         var group = app.MapGroup("/verification-cases").WithTags("Verification cases");
+        PassportEndpoints.Map(group);
         group.MapPost("/", CreateAsync)
             .Produces<CreatedVerificationCase>(StatusCodes.Status201Created)
             .ProducesValidationProblem();

@@ -5,6 +5,8 @@ using VerificationHub.BusinessLogic.Kyc;
 using VerificationHub.Persistence;
 using VerificationHub.Persistence.Abstractions;
 using VerificationHub.Persistence.Migrations;
+using VerificationHub.Host.Ocr;
+using Microsoft.AspNetCore.Http.Features;
 
 namespace VerificationHub.Host;
 
@@ -21,6 +23,9 @@ public static class Program
         var builder = WebApplication.CreateBuilder(args);
         builder.Services.AddScoped<IVerificationCaseService, VerificationCaseService>();
         builder.Services.AddScoped<IVerificationCaseValidator, VerificationCaseValidator>();
+        builder.Services.AddScoped<IPassportVerificationService, PassportVerificationService>();
+        builder.Services.AddSingleton<IImageTextRecognizer, TesseractImageTextRecognizer>();
+        builder.Services.Configure<FormOptions>(options => options.MultipartBodyLengthLimit = 12 * 1024 * 1024);
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen(options =>
         {
@@ -32,7 +37,9 @@ public static class Program
         {
             if (!builder.Environment.IsDevelopment())
                 throw new InvalidOperationException("In-memory storage is available only in Development.");
-            builder.Services.AddSingleton<IVerificationCaseRepository, InMemoryVerificationCaseRepository>();
+            builder.Services.AddSingleton<InMemoryVerificationCaseRepository>();
+            builder.Services.AddSingleton<IVerificationCaseRepository>(sp => sp.GetRequiredService<InMemoryVerificationCaseRepository>());
+            builder.Services.AddSingleton<IPassportStore, InMemoryPassportStore>();
         }
         else
         {
@@ -43,6 +50,7 @@ public static class Program
                 options.UseNpgsql(connectionString, postgres => postgres.MigrationsAssembly(typeof(MigrationsAssembly).Assembly.FullName));
             });
             builder.Services.AddScoped<IVerificationCaseRepository, PostgresVerificationCaseRepository>();
+            builder.Services.AddScoped<IPassportStore, PostgresPassportStore>();
         }
 
         var app = builder.Build();

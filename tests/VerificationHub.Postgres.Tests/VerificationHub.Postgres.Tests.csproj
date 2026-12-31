@@ -20,6 +20,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="../Fixtures/synthetic-ocr.png" Link="Fixtures/synthetic-ocr.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\VerificationHub.Common.Abstractions\VerificationHub.Common.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\VerificationHub.Host\VerificationHub.Host.csproj" />
     <ProjectReference Include="..\..\src\VerificationHub.Persistence\VerificationHub.Persistence.csproj" />

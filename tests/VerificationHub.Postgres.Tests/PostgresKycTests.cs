@@ -4,6 +4,12 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Testcontainers.PostgreSql;
 using VerificationHub.Host;
+using Microsoft.EntityFrameworkCore;
+using VerificationHub.BusinessLogic.Abstractions.Interfaces;
+using VerificationHub.BusinessLogic.Abstractions.Models;
+using VerificationHub.BusinessLogic.Kyc;
+using VerificationHub.Persistence;
+using VerificationHub.Persistence.Migrations;
 
 namespace VerificationHub.Postgres.Tests;
 
@@ -18,6 +24,59 @@ public sealed class PostgresKycTests : IAsyncLifetime
     public Task InitializeAsync() => _database.StartAsync();
 
     public Task DisposeAsync() => _database.DisposeAsync().AsTask();
+
+    [Fact]
+    public async Task Passport_ConcurrentReplayAndCheck_PersistAcrossContexts()
+    {
+        var options = new DbContextOptionsBuilder<VerificationDbContext>()
+            .UseNpgsql(_database.GetConnectionString(), postgres =>
+                postgres.MigrationsAssembly(typeof(MigrationsAssembly).Assembly.FullName)).Options;
+        await using (var migration = new VerificationDbContext(options))
+            await migration.Database.MigrateAsync();
+        var submission = new PassportSubmission("Иван", "Соколов", "Петрович", new DateOnly(1995, 4, 12),
+            "1234", "567890", new DateOnly(2020, 2, 10), "Отдел тестового района", "123-456",
+            File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "synthetic-ocr.png")));
+        var key = Guid.NewGuid();
+        async Task<(PassportVerificationResult Result, bool Created)> CreateAsync()
+        {
+            await using var db = new VerificationDbContext(options);
+            var service = new PassportVerificationService(new PostgresPassportStore(db), new FixtureRecognizer(), new VerificationCaseValidator(), new PostgresVerificationCaseRepository(db));
+            return await service.CreateAsync(key, submission, CancellationToken.None);
+        }
+        var results = await Task.WhenAll(CreateAsync(), CreateAsync());
+        Assert.Single(results, x => x.Created);
+        Assert.Equal(results[0].Result.Id, results[1].Result.Id);
+        var id = results[0].Result.Id;
+        await using (var db = new VerificationDbContext(options))
+        {
+            var service = new PassportVerificationService(new PostgresPassportStore(db), new FixtureRecognizer(), new VerificationCaseValidator(), new PostgresVerificationCaseRepository(db));
+            var result = await service.CheckAsync(id, CancellationToken.None);
+            Assert.Equal("DocumentVerified", result!.Status);
+            Assert.Empty(result.Issues);
+        }
+        await using (var db = new VerificationDbContext(options))
+        {
+            Assert.Equal(1, await db.VerificationCases.CountAsync());
+            Assert.Equal(1, await db.PassportDocuments.CountAsync());
+            var service = new PassportVerificationService(new PostgresPassportStore(db), new FixtureRecognizer(), new VerificationCaseValidator(), new PostgresVerificationCaseRepository(db));
+            Assert.Equal("DocumentVerified", (await service.CheckAsync(id, CancellationToken.None))!.Status);
+        }
+    }
+
+    private sealed class FixtureRecognizer : IImageTextRecognizer
+    {
+        public Task<string> RecognizeAsync(Stream image, CancellationToken cancellationToken) => Task.FromResult("""
+            ФАМИЛИЯ СОКОЛОВ
+            ИМЯ ИВАН
+            ОТЧЕСТВО ПЕТРОВИЧ
+            ДАТА РОЖДЕНИЯ 12.04.1995
+            СЕРИЯ 1234
+            НОМЕР 567890
+            ДАТА ВЫДАЧИ 10.02.2020
+            КЕМ ВЫДАН ОТДЕЛ ТЕСТОВОГО РАЙОНА
+            КОД ПОДРАЗДЕЛЕНИЯ 123-456
+            """);
+    }
 
     private async Task<WebApplication> StartApplicationAsync(bool applyMigrations)
     {

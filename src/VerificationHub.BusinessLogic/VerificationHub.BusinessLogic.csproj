@@ -3,4 +3,8 @@
     <ProjectReference Include="../VerificationHub.BusinessLogic.Abstractions/VerificationHub.BusinessLogic.Abstractions.csproj" />
     <ProjectReference Include="../VerificationHub.Persistence.Abstractions/VerificationHub.Persistence.Abstractions.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="SkiaSharp" Version="3.119.1" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="3.119.1" />
+  </ItemGroup>
 </Project>

@@ -11,6 +11,8 @@ public sealed class InMemoryVerificationCaseRepository : IVerificationCaseReposi
 
     private readonly ConcurrentDictionary<Guid, VerificationCase> cases = new();
 
+    public void Replace(VerificationCase entity) => cases[entity.Id] = entity.Copy();
+
     public Task CreateAsync(VerificationCase entity, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();

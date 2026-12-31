@@ -22,4 +22,24 @@ public sealed class VerificationCase
     public string? Patronymic { get; private set; }
     public DateOnly DateOfBirth { get; private set; }
     public VerificationCaseStatus Status { get; private set; }
+
+    public void BeginDocumentCheck(string firstName, string lastName, string? patronymic, DateOnly dateOfBirth)
+    {
+        if (Status is not (VerificationCaseStatus.Draft or VerificationCaseStatus.NeedsCorrection))
+            throw new InvalidOperationException("Case cannot be submitted.");
+        FirstName = firstName;
+        LastName = lastName;
+        Patronymic = patronymic;
+        DateOfBirth = dateOfBirth;
+        Status = VerificationCaseStatus.PendingDocumentCheck;
+    }
+
+    public void CompleteDocumentCheck(bool verified)
+    {
+        if (Status != VerificationCaseStatus.PendingDocumentCheck)
+            throw new InvalidOperationException("Case is not pending.");
+        Status = verified ? VerificationCaseStatus.DocumentVerified : VerificationCaseStatus.NeedsCorrection;
+    }
+
+    public VerificationCase Copy() => (VerificationCase)MemberwiseClone();
 }
