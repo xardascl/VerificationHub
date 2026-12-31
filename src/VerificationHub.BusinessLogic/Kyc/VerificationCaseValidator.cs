@@ -41,8 +41,8 @@ public sealed class VerificationCaseValidator : IVerificationCaseValidator
             }
             if (filter.FieldName is not ("search" or "status") || !filterFields.Add(filter.FieldName))
                 errors["filter"] = ["Use each supported filter once: search, status."];
-            if (filter.FieldName == "status" && filter.Value != nameof(VerificationCaseStatus.Draft))
-                errors["status"] = ["Use Draft."];
+            if (filter.FieldName == "status" && !Enum.GetNames<VerificationCaseStatus>().Contains(filter.Value, StringComparer.Ordinal))
+                errors["status"] = ["Use a supported case status."];
         }
         if (query.Paging.Page < 1) errors["page"] = ["Page must be at least 1."];
         if (query.Paging.PageSize is not (10 or 20 or 50 or 100))

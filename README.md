@@ -17,7 +17,9 @@ if (-not (Test-Path -LiteralPath .env)) {
 docker compose up --build -d --wait
 ```
 
-Откройте http://localhost:3000 для просмотра списка и http://localhost:5080/swagger для создания заявки. Остановка выполняется командой `docker compose down`. Файл `.env` хранится локально и исключён из Git.
+Откройте [реестр](http://localhost:3000) и нажмите «Новая заявка». Для сверки используйте [синтетический образец](tests/Fixtures/synthetic-ocr.png) и [данные из инструкции](https://github.com/xardascl/VerificationHub/wiki/KycDemo). Авторизации нет, файлы сохраняются в локальной БД. Не загружайте реальные документы. Tesseract входит в образ API.
+
+[Swagger](http://localhost:5080/swagger) доступен для проверки API. Остановка выполняется командой `docker compose down`. Файл `.env` хранится локально и исключён из Git.
 
 Для проверки пагинации в локальном Compose можно добавить 200 синтетических заявок. Повторный запуск пропускает ранее добавленные записи.
 

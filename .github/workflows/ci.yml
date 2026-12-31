@@ -29,3 +29,16 @@ jobs:
       - run: docker compose build api
         env:
           POSTGRES_PASSWORD: ci-synthetic-only
+      - name: Check Russian OCR in API image
+        env:
+          POSTGRES_PASSWORD: ci-synthetic-only
+        run: |
+          text=$(docker compose run --rm --no-deps -T \
+            -v "$GITHUB_WORKSPACE/tests/Fixtures:/fixtures:ro" \
+            --entrypoint tesseract api /fixtures/synthetic-ocr.png stdout -l rus+eng --psm 6)
+          for expected in \
+            "ТЕСТОВЫЕ ДАННЫЕ" "ФАМИЛИЯ СОКОЛОВ" "ИМЯ ИВАН" "ОТЧЕСТВО ПЕТРОВИЧ" \
+            "ДАТА РОЖДЕНИЯ 12.04.1995" "СЕРИЯ 1234" "НОМЕР 567890" \
+            "ДАТА ВЫДАЧИ 10.02.2020" "КЕМ ВЫДАН ОТДЕЛ ТЕСТОВОГО РАЙОНА" "КОД ПОДРАЗДЕЛЕНИЯ 123-456"; do
+            grep -Fx -- "$expected" <<< "$text"
+          done

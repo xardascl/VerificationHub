@@ -4,12 +4,22 @@
 
 ## Текущая итерация
 
-- [Фича #10](https://github.com/xardascl/VerificationHub/issues/10) добавляет пагинацию, фильтр статуса и общую обработку списков в ветках `codex/kyc-paging`. [ТЗ BA](https://github.com/xardascl/VerificationHub/wiki/KycListRequirements) · [Решение](https://github.com/xardascl/VerificationHub/wiki/KycList) · [Проверки](https://github.com/xardascl/VerificationHub/wiki/KycListQa).
-- По [контракту 2.0.0](https://github.com/xardascl/VerificationHub.Contracts/pull/2) ответ списка содержит `items`, `totalCount`, `page`, `pageSize`. Изменение несовместимо с клиентом, ожидающим массив. Деплой API и [интерфейса](https://github.com/xardascl/VerificationHub.Frontend/pull/4) должен быть согласован. Для проверки до слияния нужны обе ветки фичи.
+- [Фича #15](https://github.com/xardascl/VerificationHub/issues/15) — мастер создания заявки из реестра, паспортные данные, загрузка документа и сверка с анкетой. В трёх репозиториях подготовлены ветки `codex/kyc-passport-wizard`.
+- Задачи команды — [BE #16](https://github.com/xardascl/VerificationHub/issues/16), [FE #5](https://github.com/xardascl/VerificationHub.Frontend/issues/5), [QA #17](https://github.com/xardascl/VerificationHub/issues/17) и [DevOps #18](https://github.com/xardascl/VerificationHub/issues/18).
+- BA зафиксировал [требования](https://github.com/xardascl/VerificationHub/wiki/KycWizardRequirements). BE и FE согласовали [OpenAPI 2.1.0](https://github.com/xardascl/VerificationHub.Contracts/pull/3) до начала параллельной реализации. [Техническое решение](https://github.com/xardascl/VerificationHub/wiki/KycWizard) · [Проверки](https://github.com/xardascl/VerificationHub/wiki/KycWizardQa) · [Демо](https://github.com/xardascl/VerificationHub/wiki/KycDemo).
+- Мастер сохраняет анкету и один JPEG или PNG в локальном PostgreSQL до запуска OCR. Миграция `AddPassportDocuments` добавляет связанную таблицу. Старые черновики и создание без документа через JSON сохранены.
+- Из `PendingDocumentCheck` автоматическая сверка переводит заявку в `DocumentVerified` либо `NeedsCorrection`. Исправление возвращает ту же заявку на проверку. При недоступности OCR повторяется проверка сохранённых данных.
+- В образе API используется Tesseract с языками rus и eng. Распознаются подписанные поля на читаемом изображении. Подлинность не устанавливается. Доступ без авторизации, для локального запуска использовать только синтетические данные. Роли и подтверждение оператором отложены.
+- По поручению Андрея к карточке заявки по клику на ФИО переходить только после завершения первой задачи.
+
+## Завершённая итерация
+
+- [Фича #10](https://github.com/xardascl/VerificationHub/issues/10) и все четыре подзадачи завершены. Контракт, бэкенд и фронтенд объединены с `main`. Все пять обсуждений в PR #14 закрыты. [ТЗ BA](https://github.com/xardascl/VerificationHub/wiki/KycListRequirements) · [Решение](https://github.com/xardascl/VerificationHub/wiki/KycList) · [Проверки](https://github.com/xardascl/VerificationHub/wiki/KycListQa).
+- По [контракту 2.0.0](https://github.com/xardascl/VerificationHub.Contracts/pull/2) ответ списка содержит `items`, `totalCount`, `page`, `pageSize`. Изменение несовместимо с клиентом, ожидающим массив. Для демо используйте `main` API и [интерфейса](https://github.com/xardascl/VerificationHub.Frontend/pull/4) вместе.
 - В [PR #14](https://github.com/xardascl/VerificationHub/pull/14) поиск перенесён с GET списка на `POST /verification-cases/search`. Это общий подход для страниц со списками. Клиент `searchList` в `src/api/list.ts` отправляет JSON `SearchQuery` с массивами `sort`, `filter` и объектом `paging`. Тело `{}` выбирает первую страницу из 10 элементов с настройками по умолчанию. Создание и чтение по ID прежние.
 - В `VerificationHub.Common.Abstractions/SearchQuery` находятся модель запроса, связанные типы и интерфейсы. Валидатор, сервис и оба репозитория используют `SearchQuery`. При пустом `Sort` сервис KYC задаёт `createdAt DESC`. `SearchQueryPipeline` применяет фильтры по И и ключи сортировки по порядку, дополняя их `Id DESC`. Без сортировки общий механизм использует только ID. [Схема зависимостей](https://github.com/xardascl/VerificationHub/wiki/BackendKyc).
 - В UI добавлен статус (все или `Draft`), выбор 10, 20, 50, 100 строк, переход по страницам и диапазон результатов. В локальной базе к 4 заявкам добавлено 200 синтетических, повторный запуск `scripts/seed-kyc.sql` не создаёт дублей. Инструкция в [Wiki](https://github.com/xardascl/VerificationHub/wiki/KycDemo).
-- В Linux прошли 106 тестов API и общих компонентов, 6 проверок с PostgreSQL и 8 тестов фронтенда. В Compose проверены Swagger, 17 сценариев до и после замены GET на POST и обход всех 204 записей для каждого размера страницы. Следующий шаг — повторное ревью трёх связанных PR.
+- В Linux прошли 106 тестов API и общих компонентов, 6 проверок с PostgreSQL и 8 тестов фронтенда. В Compose проверены Swagger, 17 сценариев до и после замены GET на POST и обход всех 204 записей для каждого размера страницы. После слияния проверки `main` бэкенда и фронтенда прошли. [Коммиты и результаты CI](https://github.com/xardascl/VerificationHub/wiki/DeliveryPlan).
 
 ## Предыдущая итерация
 
@@ -70,4 +80,4 @@
 
 ## Следующий шаг
 
-Перед слиянием проверить три PR по фиче #10 и согласовать совместное обновление API и интерфейса. Карточка и создание заявки через интерфейс остаются вне объёма. Для общего стенда открыт вопрос доступа к персональным данным.
+Провести ревью изменений по #15 в порядке «контракт → API → интерфейс». До слияния для общей демонстрации использовать ветку `codex/kyc-passport-wizard` в обоих репозиториях приложения.
